@@ -230,7 +230,7 @@ window.G = window.G || {};
     }
   }
 
-  function drawCrest(ctx, kind, top, rx, ry) {
+  function drawCrest(ctx, kind, top, rx, ry, cap) {
     ctx.lineWidth = 2.5;
     if (kind === 'lua') {
       poly(ctx, [[-14, top + 7], [-10, top - 12], [-4, top - 3], [1, top - 22], [7, top - 2], [12, top - 10], [14, top + 7]], '#ff9a3c', '#c4501e');
@@ -261,8 +261,8 @@ window.G = window.G || {};
       ctx.beginPath();
       ctx.ellipse(0, top + 12, rx * 1.3, ry * 0.8, 0, Math.PI, Math.PI * 2);
       ctx.closePath();
-      ctx.fillStyle = '#d9483b'; ctx.fill();
-      ctx.strokeStyle = '#8e2a20'; ctx.stroke();
+      ctx.fillStyle = cap || '#d9483b'; ctx.fill();
+      ctx.strokeStyle = U().shade(cap || '#d9483b', -0.4); ctx.stroke();
       ell(ctx, -rx * 0.6, top + 2, 5, 4, '#fff4ea');
       ell(ctx, rx * 0.1, top - 8, 6, 4.5, '#fff4ea');
       ell(ctx, rx * 0.75, top + 4, 4, 3.5, '#fff4ea');
@@ -328,7 +328,7 @@ window.G = window.G || {};
     ctx.lineWidth = 3;
     ell(ctx, 0, cy, rx, ry, body, dark);
     ell(ctx, -rx * 0.15, cy + ry * 0.3, rx * 0.55, ry * 0.52, belly);
-    drawCrest(ctx, L.crest, top, rx, ry);
+    drawCrest(ctx, L.crest, top, rx, ry, L.cap);
 
     const es = L.bigEyes ? 1.35 : 1;
     const ex = -rx * 0.42, ey = cy - ry * 0.22;

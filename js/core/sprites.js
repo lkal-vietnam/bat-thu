@@ -61,7 +61,9 @@ window.G = window.G || {};
       const img = this.images['mon:' + id];
       const t = o.t || 0;
       if (img) {
-        const s = size * 1.15 * ((sp.look && sp.look.scale) || 1);
+        // Ảnh thật đã tự thể hiện độ to nhỏ, nên chỉ phóng thêm một nửa hệ số scale
+        const sc = (sp.look && sp.look.scale) || 1;
+        const s = size * 1.05 * (1 + (sc - 1) * 0.5);
         const r = Math.min(s / img.width, s / img.height);
         const w = img.width * r, h = img.height * r;
         G.art.ell(ctx, cx, by - 2, w * 0.36, 7, 'rgba(0,0,0,0.22)');

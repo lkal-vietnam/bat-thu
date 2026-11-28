@@ -15,30 +15,64 @@ window.G = window.G || {};
       party: [],
       box: [],
       bag: Object.assign({}, G.START_BAG),
-      dex: { seen: {}, caught: {} },
+      dex: { seen: {}, caught: {}, order: [] },
       flags: {},
     };
   };
 
-  // Sửa file lưu cũ cho khớp dữ liệu mới (khi bạn đổi tên thú, xóa chiêu...)
+  // Ghi một loài vào sổ tay. Trả về true nếu là lần đầu gặp.
+  G.discover = function (speciesId) {
+    const d = G.state.dex;
+    if (d.seen[speciesId]) return false;
+    d.seen[speciesId] = true;
+    d.order.push(speciesId);
+    return true;
+  };
+
+  // Sửa file lưu cũ cho khớp dữ liệu mới (đổi tên thú, xóa chiêu, thêm tư chất...)
   function sanitize(s) {
     if (!s || !Array.isArray(s.party)) return null;
     const base = G.newState();
+    const alias = (id) => (G.MONSTERS[id] ? id : G.SPECIES_ALIAS[id]);
     s.player = Object.assign(base.player, s.player || {});
     s.box = Array.isArray(s.box) ? s.box : [];
     s.bag = Object.assign({}, s.bag || {});
-    s.dex = Object.assign({ seen: {}, caught: {} }, s.dex || {});
+    for (const k of Object.keys(s.bag)) if (!G.ITEMS[k]) delete s.bag[k];
     s.flags = s.flags || {};
     if (typeof s.money !== 'number') s.money = base.money;
-    const valid = (m) => m && G.MONSTERS[m.species];
-    s.party = s.party.filter(valid);
-    s.box = s.box.filter(valid);
-    for (const m of s.party.concat(s.box)) {
+
+    // Sổ tay: đổi mã cũ, thêm thứ tự khám phá
+    const dex = s.dex || {};
+    const fix = (obj) => { const o = {}; for (const k of Object.keys(obj || {})) { const a = alias(k); if (a) o[a] = true; } return o; };
+    s.dex = { seen: fix(dex.seen), caught: fix(dex.caught), order: [] };
+    for (const id of (dex.order || Object.keys(dex.seen || {})).map(alias)) {
+      if (id && s.dex.seen[id] && !s.dex.order.includes(id)) s.dex.order.push(id);
+    }
+    for (const id of Object.keys(s.dex.seen)) if (!s.dex.order.includes(id)) s.dex.order.push(id);
+
+    // Thú: đổi mã cũ, bổ sung tư chất và rèn luyện cho bản lưu v0.1
+    const all = s.party.concat(s.box);
+    for (const m of all) if (m) m.species = alias(m.species);
+    s.party = s.party.filter((m) => m && m.species);
+    s.box = s.box.filter((m) => m && m.species);
+    const hasStarter = s.party.concat(s.box).some((m) => m.starter);
+    s.party.concat(s.box).forEach((m, i) => {
+      if (typeof m.apt !== 'number') {
+        const r = G.Mon.tierOf(m.species).aptRange;
+        m.apt = G.util.randInt(r[0], r[1]);
+      }
+      if (!hasStarter && i === 0 && !m.starter) {
+        const lineStarter = G.STARTERS.some((st) => st === m.species || G.Mon.related(st).includes(m.species));
+        if (lineStarter) { m.starter = true; m.apt = Math.max(m.apt, 30); }
+      }
+      m.train = Object.assign({ atk: 0, def: 0, spd: 0 }, m.train || {});
+      m.amKhi = m.amKhi || 0;
+      delete m.genes;
       m.skills = (m.skills || []).filter((id) => G.SKILLS[id]);
       if (!m.skills.length) m.skills = G.Mon.skillsAtLevel(G.MONSTERS[m.species], m.level);
       m.status = null;
       m.hp = Math.min(m.hp, G.Mon.maxHp(m));
-    }
+    });
     return s.party.length ? s : null;
   }
 
@@ -134,7 +168,7 @@ window.G = window.G || {};
       ctx.font = '12px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(30,40,30,0.7)';
-      ctx.fillText('Bản demo v0.1', 10, H - 12);
+      ctx.fillText('Bản demo v0.2', 10, H - 12);
     },
   };
 
@@ -146,9 +180,18 @@ window.G = window.G || {};
     addMon(id, lv = 5) {
       const m = G.Mon.create(id, lv);
       (G.state.party.length < 6 ? G.state.party : G.state.box).push(m);
-      G.state.dex.seen[id] = true;
+      G.discover(id);
       G.state.dex.caught[id] = true;
       return m;
+    },
+    // Luyện thử: G.debug.train('def', 40) cho con đầu đội
+    train(stat, n = 20, i = 0) { return G.Mon.addTrain(G.state.party[i], stat, n); },
+    apt(n = 10, i = 0) { return G.Mon.addApt(G.state.party[i], n); },
+    amKhi(n = 30, i = 0) { G.state.party[i].amKhi = n; },
+    // Xem thông tin ẩn của con đầu đội (chỉ dùng khi thử nghiệm)
+    secret(i = 0) {
+      const m = G.state.party[i];
+      return { loai: m.species, tuChat: m.apt, renLuyen: m.train, amKhi: m.amKhi, khoiDau: !!m.starter, seTienHoaThanh: G.Mon.evoTarget(m) };
     },
     level(n = 10) {
       for (const m of G.state.party) {

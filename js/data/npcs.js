@@ -15,6 +15,18 @@ window.G = window.G || {};
     'Mẹo: Lửa thắng Cỏ, Cỏ thắng Nước, Nước thắng Lửa. Sáng và Tối khắc nhau.',
     'Mẹo: Bà Lành chữa thú miễn phí và lưu hành trình cho bạn.',
     'Mẹo: mỗi con thú chỉ nhớ được 4 chiêu. Hãy chọn chiêu cho khôn ngoan!',
+    'Mẹo: thú ra đòn nhiều thì Công lên, chịu đòn giỏi thì Thủ lên, ra tay trước thì Tốc lên.',
+    'Mẹo: Thịt Nướng, Vỏ Cứng, Lông Vũ ở tiệm Chú Tư giúp thú rèn luyện nhanh hơn.',
+    'Mẹo: hai con cùng loài chưa chắc mạnh như nhau. Xem tư chất trong phần chi tiết nhé!',
+  ];
+
+  const RUMORS = [
+    'Ta từng thấy một con chó lửa luyện thủ suốt mùa đông. Lớp lông của nó… hóa thành đá.',
+    'Thú nào ở lâu trong Rừng Sâu… sẽ nhuốm màu bóng tối. Ta không đùa đâu.',
+    'Cùng một mầm cây, có đứa lớn lên thành kiếm, có đứa lớn lên thành cổ thụ. Lạ thật.',
+    'Linh Quả ấy à? Nghe nói rơi ra từ những trận đấu khó khăn nhất.',
+    'Đom đóm ở Rừng Sâu không còn sáng như đom đóm ở đồng cỏ nữa…',
+    'Có những con thú chạy nhanh đến mức hình dạng của chúng cũng đổi theo gió.',
   ];
 
   G.NPCS = [
@@ -45,6 +57,14 @@ window.G = window.G || {};
       },
     },
     {
+      id: 'lu_khach', name: 'Lữ Khách', x: 11, y: 13, dir: 'left',
+      look: { shirt: '#7a6a8a', hair: '#555555', hat: '#4a3b2a' },
+      async talk() {
+        const r = RUMORS[Math.floor(Math.random() * RUMORS.length)];
+        await say('Lữ Khách: ' + r);
+      },
+    },
+    {
       id: 'bien_lang', kind: 'sign', x: 12, y: 10,
       async talk() {
         await say('Biển báo: → Phía đông là Đồng Cỏ Gió. Cỏ cao là nơi thú hoang ẩn nấp!');
@@ -63,10 +83,13 @@ window.G = window.G || {};
         const f = G.state.flags;
         if (!f.quaAnhTuan) {
           f.quaAnhTuan = true;
-          G.state.bag.thuoc_hoi = (G.state.bag.thuoc_hoi || 0) + 3;
-          G.state.bag.bong_thuong = (G.state.bag.bong_thuong || 0) + 3;
+          const bag = G.state.bag;
+          bag.thuoc_hoi = (bag.thuoc_hoi || 0) + 3;
+          bag.bong_thuong = (bag.bong_thuong || 0) + 3;
+          for (const id of ['thit_nuong', 'vo_cung', 'long_vu']) bag[id] = (bag[id] || 0) + 1;
           G.audio.sfx('buy');
           await say('Anh Tuấn: Mới lên đường hả? Cầm lấy 3 Thuốc Hồi và 3 Bóng Thường này!');
+          await say('Anh Tuấn: Thêm Thịt Nướng, Vỏ Cứng, Lông Vũ nữa. Cho thú ăn để nó rèn luyện, mở túi đồ ra mà dùng.');
         } else {
           await say('Anh Tuấn: Muốn qua Rừng Sâu thì phải có thú cấp 8. Cứ luyện ở đồng cỏ này trước đã.');
         }
@@ -79,7 +102,7 @@ window.G = window.G || {};
       async talk(npc) {
         const s = G.state;
         if (s.flags.gateOpen) {
-          await say('Ông Gác Rừng: Rừng Sâu có thú hoang cấp 8–12. Cẩn thận nhé!');
+          await say('Ông Gác Rừng: Rừng Sâu có thú hoang cấp 10–16. Cẩn thận nhé!');
           return;
         }
         const best = Math.max(...s.party.map((m) => m.level));
@@ -115,9 +138,9 @@ window.G = window.G || {};
           return;
         }
         const team = [
-          G.Mon.create('doi_muc', 11),
-          G.Mon.create('nam_lun', 12),
-          G.Mon.create('cao_bong', 13),
+          G.Mon.create('doi_huyet_nguyet', 16, { apt: 55 }),
+          G.Mon.create('nam_doc_ma', 16, { apt: 50 }),
+          G.Mon.create('cao_bong', 18, { apt: 60 }),
         ];
         const r = await G.World.battle({
           kind: 'trainer', trainerName: 'Hắc Phong', enemies: team,
@@ -125,7 +148,9 @@ window.G = window.G || {};
         });
         if (r === 'win') {
           G.state.flags.bossBeaten = true;
+          G.state.bag.linh_qua = (G.state.bag.linh_qua || 0) + 2;
           await say('Hắc Phong: Không thể nào... Ngươi đã thắng!');
+          await say('Hắc Phong: Cầm lấy 2 Linh Quả này. Thú của ngươi xứng đáng mạnh hơn nữa.');
           await say('Chúc mừng! Bạn đã đánh bại trùm và hoàn thành bản demo Rừng Thú!');
           G.saveGame(true);
         }

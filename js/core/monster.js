@@ -1,15 +1,16 @@
 // =============================================================
-// CÁ THỂ THÚ: tạo thú, tính chỉ số, EXP, lên cấp, tiến hóa
-// Công thức:
-//   Chỉ số = floor((2 × gốc + gen) × cấp / 100) + 5
-//   HP     = floor((2 × HPgốc + gen) × cấp / 100) + cấp + 10
-//   EXP cần để đạt cấp L = L³
-//   EXP nhận = EXP gốc × cấp địch / 5 (× 1.5 nếu đấu với trùm)
+// CÁ THỂ THÚ: tạo thú, tư chất, rèn luyện, chỉ số, EXP, tiến hóa
+// Công thức (THIET_KE_GAME.md mục 3):
+//   Hệ số tư chất = 0,90 + tư chất × 0,003
+//   HP           = ⌊2 × HP gốc × hệ số × cấp / 100⌋ + cấp + 10
+//   Công/Thủ/Tốc = ⌊(2 × gốc × hệ số + rèn luyện / 4) × cấp / 100⌋ + 5
+//   EXP cần để đạt cấp L = L³ ; EXP nhận = EXP gốc × cấp địch / 5 (× 1.5 khi đấu trùm)
 // =============================================================
 window.G = window.G || {};
 
 (function () {
   const U = () => G.util;
+  const STATS = ['atk', 'def', 'spd'];
 
   G.Mon = {
     MAX_LEVEL: 50,
@@ -18,20 +19,29 @@ window.G = window.G || {};
       return l <= 1 ? 0 : l * l * l;
     },
 
-    create(speciesId, level) {
+    tierOf(speciesId) {
+      return G.TIERS[G.MONSTERS[speciesId].tier] || G.TIERS.pham;
+    },
+
+    // o.apt: tư chất cố định | o.starter: là thú khởi đầu
+    create(speciesId, level, o = {}) {
       const sp = G.MONSTERS[speciesId];
       if (!sp) throw new Error('Không có loài thú: ' + speciesId);
+      const range = this.tierOf(speciesId).aptRange;
       const mon = {
         uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
         species: speciesId,
         nickname: null,
         level,
         exp: this.expForLevel(level),
-        genes: { hp: U().randInt(0, 15), atk: U().randInt(0, 15), def: U().randInt(0, 15), spd: U().randInt(0, 15) },
+        apt: o.apt != null ? o.apt : U().randInt(range[0], range[1]),
+        train: { atk: 0, def: 0, spd: 0 },
+        amKhi: 0,
         skills: this.skillsAtLevel(sp, level),
         hp: 0,
         status: null,
       };
+      if (o.starter) mon.starter = true;
       mon.hp = this.stats(mon).hp;
       return mon;
     },
@@ -51,14 +61,24 @@ window.G = window.G || {};
       return mon.nickname || G.MONSTERS[mon.species].name;
     },
 
+    aptCoef(mon) {
+      return 0.9 + U().clamp(mon.apt, 0, 100) * 0.003;
+    },
+
+    // Thú khởi đầu: tư chất tối đa 100 (đặc quyền ẩn). Thú khác: theo phẩm bậc.
+    aptCap(mon) {
+      return mon.starter ? 100 : this.tierOf(mon.species).aptCap;
+    },
+
     stats(mon) {
-      const b = G.MONSTERS[mon.species].base, g = mon.genes, L = mon.level;
-      const f = (base, gene) => Math.floor(((2 * base + gene) * L) / 100) + 5;
+      const b = G.MONSTERS[mon.species].base, L = mon.level, k = this.aptCoef(mon);
+      const t = mon.train || { atk: 0, def: 0, spd: 0 };
+      const f = (base, tr) => Math.floor(((2 * base * k + tr / 4) * L) / 100) + 5;
       return {
-        hp: Math.floor(((2 * b.hp + g.hp) * L) / 100) + L + 10,
-        atk: f(b.atk, g.atk),
-        def: f(b.def, g.def),
-        spd: f(b.spd, g.spd),
+        hp: Math.floor((2 * b.hp * k * L) / 100) + L + 10,
+        atk: f(b.atk, t.atk),
+        def: f(b.def, t.def),
+        spd: f(b.spd, t.spd),
       };
     },
 
@@ -71,6 +91,39 @@ window.G = window.G || {};
       mon.status = null;
     },
 
+    // ---------- Rèn luyện ----------
+    trainTotal(mon) {
+      return STATS.reduce((s, k) => s + (mon.train[k] || 0), 0);
+    },
+
+    // Số điểm còn có thể luyện thêm cho một hướng
+    addTrainRoom(mon, stat) {
+      return Math.max(0, Math.min(G.TRAIN_MAX - mon.train[stat], G.TRAIN_TOTAL_MAX - this.trainTotal(mon)));
+    },
+
+    // Cộng điểm rèn luyện, tôn trọng giới hạn. Trả về số điểm thực nhận.
+    addTrain(mon, stat, n) {
+      const got = Math.max(0, Math.min(n, this.addTrainRoom(mon, stat)));
+      if (got > 0) {
+        const before = this.maxHp(mon);
+        mon.train[stat] += got;
+        mon.hp += this.maxHp(mon) - before;
+      }
+      return got;
+    },
+
+    // Tăng tư chất, tôn trọng giới hạn. Trả về số điểm thực nhận.
+    addApt(mon, n) {
+      const got = Math.max(0, Math.min(n, this.aptCap(mon) - mon.apt));
+      if (got > 0) {
+        const before = this.maxHp(mon);
+        mon.apt += got;
+        mon.hp += this.maxHp(mon) - before;
+      }
+      return got;
+    },
+
+    // ---------- EXP ----------
     expYield(enemy, isTrainer) {
       const sp = G.MONSTERS[enemy.species];
       return Math.max(1, Math.floor(((sp.baseExp * enemy.level) / 5) * (isTrainer ? 1.5 : 1)));
@@ -93,22 +146,58 @@ window.G = window.G || {};
       return events;
     },
 
-    // Tỉ lệ EXP đã có trong cấp hiện tại (0–1), để vẽ thanh EXP
     expProgress(mon) {
       if (mon.level >= this.MAX_LEVEL) return 1;
       const a = this.expForLevel(mon.level), b = this.expForLevel(mon.level + 1);
       return U().clamp((mon.exp - a) / (b - a), 0, 1);
     },
 
-    canEvolve(mon) {
-      const e = G.MONSTERS[mon.species].evolve;
-      return !!(e && mon.level >= e.level && G.MONSTERS[e.to]);
+    // ---------- Tiến hóa (ẩn với người chơi) ----------
+    // Hướng rèn luyện cao nhất (ưu tiên Công > Thủ > Tốc khi bằng nhau), null nếu chưa luyện
+    mainTrain(mon) {
+      let best = null, v = 0;
+      for (const k of STATS) if ((mon.train[k] || 0) > v) { v = mon.train[k]; best = k; }
+      return best;
     },
 
-    evolve(mon) {
+    // Dạng sẽ tiến hóa thành, hoặc null nếu chưa đủ điều kiện
+    evoTarget(mon) {
+      const e = G.MONSTERS[mon.species].evolve;
+      if (!e || !e.level || mon.level < e.level) return null;
+      if (mon.evoHold && mon.level <= mon.evoHold) return null; // người chơi vừa dừng tiến hóa
+      let to = e.default;
+      const main = this.mainTrain(mon);
+      if (main && e[main]) to = e[main];
+      if (e.dark && (mon.amKhi || 0) >= G.AM_KHI_NEEDED) to = e.dark;
+      return G.MONSTERS[to] ? to : null;
+    },
+
+    evolve(mon, to) {
       const before = this.maxHp(mon);
-      mon.species = G.MONSTERS[mon.species].evolve.to;
+      mon.species = to;
+      mon.evoHold = 0;
       mon.hp += this.maxHp(mon) - before;
+    },
+
+    // Các loài cùng dòng tiến hóa (để sổ tay hiện dạng liên quan đã khám phá)
+    related(id) {
+      if (!this._graph) {
+        const g = {};
+        const link = (a, b) => { (g[a] = g[a] || new Set()).add(b); (g[b] = g[b] || new Set()).add(a); };
+        for (const [k, sp] of Object.entries(G.MONSTERS)) {
+          const e = sp.evolve;
+          if (!e) continue;
+          for (const key of ['default', 'atk', 'def', 'spd', 'dark', 'awaken']) if (e[key] && G.MONSTERS[e[key]]) link(k, e[key]);
+        }
+        this._graph = g;
+      }
+      const seen = new Set([id]), queue = [id];
+      while (queue.length) {
+        const cur = queue.shift();
+        for (const n of this._graph[cur] || []) if (!seen.has(n)) { seen.add(n); queue.push(n); }
+      }
+      seen.delete(id);
+      return [...seen];
     },
   };
 })();

@@ -1,6 +1,8 @@
 // =============================================================
 // CÁC MENU: menu chính, đội hình, kho thú, túi đồ, sổ tay thú,
 // cửa hàng, chọn thú khởi đầu
+// Lưu ý thiết kế: KHÔNG hiện cấp tiến hóa, điều kiện tiến hóa, Âm Khí,
+// tổng số loài. Chỉ hiện những gì người chơi đã khám phá.
 // =============================================================
 window.G = window.G || {};
 
@@ -8,6 +10,11 @@ window.G = window.G || {};
   const esc = (s) => G.util.esc(s);
   const say = (t) => G.ui.say(t);
   const badges = (types) => types.map((t) => G.ui.typeBadge(t)).join('');
+
+  function tierBadge(speciesId) {
+    const T = G.TIERS[G.MONSTERS[speciesId].tier] || G.TIERS.pham;
+    return `<span class="type-badge" style="background:${T.color}">${esc(T.name)}</span>`;
+  }
 
   function monOption(m, extra) {
     const max = G.Mon.maxHp(m);
@@ -18,17 +25,28 @@ window.G = window.G || {};
     }, extra || {});
   }
 
+  function trainBars(m) {
+    return ['atk', 'def', 'spd'].map((k) => {
+      const v = m.train[k] || 0;
+      return `<div class="tr-row"><span>${G.TRAIN_NAMES[k]}</span><span class="tr-bar"><i class="tr-${k}" style="width:${v}%"></i></span><b>${v}</b></div>`;
+    }).join('');
+  }
+
+  // Những dạng cùng dòng mà người chơi đã gặp
+  function knownRelated(id) {
+    const d = G.state.dex;
+    return G.Mon.related(id).filter((x) => d.seen[x]).map((x) => G.MONSTERS[x].name);
+  }
+
   G.Menus = {
     async main() {
       for (;;) {
         const s = G.state;
-        const total = Object.keys(G.MONSTERS).length;
-        const caught = Object.keys(G.MONSTERS).filter((id) => s.dex.caught[id]).length;
         const i = await G.ui.choose([
           { label: 'Đội hình', sub: `${s.party.length}/6` },
           { label: 'Kho thú', sub: String(s.box.length) },
           { label: 'Túi đồ' },
-          { label: 'Sổ tay thú', sub: `${caught}/${total}` },
+          { label: 'Sổ tay thú', sub: `${s.dex.order.length} loài` },
           { label: 'Lưu game' },
           { label: `Âm thanh: ${G.audio.enabled ? 'Bật' : 'Tắt'}` },
           { label: 'Đóng' },
@@ -103,14 +121,18 @@ window.G = window.G || {};
         const info = s.kind === 'damage' ? 'uy lực ' + s.power : s.kind === 'heal' ? 'hồi máu' : 'ru ngủ';
         return `<div class="md-skill">${G.ui.typeBadge(s.type)} ${esc(s.name)} <small>${info}</small></div>`;
       }).join('');
+      const rel = knownRelated(m.species);
       await G.ui.info(
         `<div class="mon-detail"><img class="big" src="${G.sprites.icon(m.species)}" alt="">` +
         `<div><div class="md-name">${esc(G.Mon.name(m))} <small>Lv${m.level}</small></div>` +
-        `<div class="md-line">${badges(sp.types)}</div>` +
+        `<div class="md-line">${tierBadge(m.species)}${badges(sp.types)}</div>` +
+        `<div class="md-line">Tư chất: <b>${G.aptRank(m.apt)}</b></div>` +
         `<div class="md-line">HP ${m.hp}/${st.hp} · còn ${next} EXP để lên cấp</div>` +
-        `<table class="stats"><tr><td>Tấn công</td><td>${st.atk}</td></tr><tr><td>Phòng thủ</td><td>${st.def}</td></tr><tr><td>Tốc độ</td><td>${st.spd}</td></tr></table>` +
-        (sp.evolve ? `<div class="md-line"><small>Tiến hóa ở cấp ${sp.evolve.level}</small></div>` : '') +
-        `</div></div><div class="md-skills">${skills}</div><p class="md-desc">${esc(sp.desc)}</p>`
+        `<table class="stats"><tr><td>Công</td><td>${st.atk}</td></tr><tr><td>Thủ</td><td>${st.def}</td></tr><tr><td>Tốc</td><td>${st.spd}</td></tr></table>` +
+        `</div><div class="md-train"><div class="md-sub">Rèn luyện</div>${trainBars(m)}</div></div>` +
+        `<div class="md-skills">${skills}</div>` +
+        `<p class="md-desc">${esc(sp.desc)}</p>` +
+        (rel.length ? `<p class="md-desc"><small>Dạng cùng dòng đã gặp: ${esc(rel.join(', '))}</small></p>` : '')
       );
     },
 
@@ -121,51 +143,78 @@ window.G = window.G || {};
         if (!ids.length) { await say('Túi đồ trống trơn.'); return; }
         const i = await G.ui.choose(
           ids.map((id) => ({ labelHTML: `${esc(G.ITEMS[id].name)} <small>${esc(G.ITEMS[id].desc)}</small>`, sub: `x${bag[id]}` })),
-          { pos: 'center', title: 'Túi đồ' }
+          { pos: 'center', title: 'Túi đồ', start: this._bSel || 0 }
         );
         if (i < 0) return;
+        this._bSel = i;
         const id = ids[i], it = G.ITEMS[id];
         if (it.kind === 'ball') {
           await say(`${it.name} chỉ dùng được trong trận đấu với thú hoang.`);
           continue;
         }
+        const party = G.state.party;
+        let opts;
         if (it.kind === 'heal') {
-          const party = G.state.party;
-          const t = await G.ui.choose(
-            party.map((m) => monOption(m, { disabled: m.hp <= 0 || m.hp >= G.Mon.maxHp(m) })),
-            { pos: 'center', title: `Dùng ${it.name} cho con nào?` }
-          );
-          if (t < 0) continue;
-          const m = party[t];
+          opts = party.map((m) => monOption(m, { disabled: m.hp <= 0 || m.hp >= G.Mon.maxHp(m) }));
+        } else if (it.kind === 'train') {
+          opts = party.map((m) => monOption(m, {
+            subHTML: `${G.TRAIN_NAMES[it.stat]} ${m.train[it.stat]}/${G.TRAIN_MAX}`,
+            disabled: G.Mon.addTrainRoom(m, it.stat) <= 0,
+          }));
+        } else if (it.kind === 'apt') {
+          opts = party.map((m) => monOption(m, { subHTML: `Tư chất: ${G.aptRank(m.apt)}`, disabled: m.apt >= G.Mon.aptCap(m) }));
+        } else continue;
+        const t = await G.ui.choose(opts, { pos: 'center', title: `Dùng ${it.name} cho con nào?` });
+        if (t < 0) continue;
+        const m = party[t];
+        const name = G.Mon.name(m);
+        bag[id]--;
+        if (it.kind === 'heal') {
           const before = m.hp;
           m.hp = Math.min(G.Mon.maxHp(m), m.hp + it.amount);
-          bag[id]--;
           G.audio.sfx('heal');
-          await say(`${G.Mon.name(m)} hồi ${m.hp - before} máu.`);
+          await say(`${name} hồi ${m.hp - before} máu.`);
+        } else if (it.kind === 'train') {
+          const g = G.Mon.addTrain(m, it.stat, it.amount);
+          G.audio.sfx('levelup');
+          await say(`${name} ăn ngon lành! Rèn luyện ${G.TRAIN_NAMES[it.stat]} +${g}.`);
+        } else if (it.kind === 'apt') {
+          const before = G.aptRank(m.apt);
+          G.Mon.addApt(m, it.amount);
+          G.audio.sfx('evolve');
+          const after = G.aptRank(m.apt);
+          await say(before === after
+            ? `${name} cảm thấy khí lực dồi dào hơn.`
+            : `${name} cảm thấy khí lực dồi dào hơn. Tư chất lên ${after}!`);
         }
       }
     },
 
+    // Sổ tay: chỉ hiện loài đã gặp, đánh số theo thứ tự khám phá, không lộ tổng số
     async dex() {
-      const ids = Object.keys(G.MONSTERS);
       for (;;) {
         const d = G.state.dex;
-        const caught = ids.filter((id) => d.caught[id]).length;
-        const opts = ids.map((id, k) => {
+        if (!d.order.length) { await say('Sổ tay còn trống.'); return; }
+        const opts = d.order.map((id, k) => {
           const no = '#' + String(k + 1).padStart(2, '0');
-          if (d.caught[id]) return { icon: G.sprites.icon(id), label: `${no} ${G.MONSTERS[id].name}`, sub: 'đã bắt' };
-          if (d.seen[id]) return { icon: G.sprites.icon(id), label: `${no} ${G.MONSTERS[id].name}`, sub: 'đã thấy' };
-          return { label: `${no} ???`, disabled: true };
+          return { icon: G.sprites.icon(id), label: `${no} ${G.MONSTERS[id].name}`, sub: d.caught[id] ? 'đã có' : 'đã gặp' };
         });
-        const i = await G.ui.choose(opts, { pos: 'center', title: `Sổ tay thú – đã bắt ${caught}/${ids.length}`, start: this._dSel || 0 });
+        const caught = d.order.filter((id) => d.caught[id]).length;
+        const i = await G.ui.choose(opts, {
+          pos: 'center',
+          title: `Sổ tay thú – đã gặp ${d.order.length} loài, đã có ${caught}`,
+          start: this._dSel || 0,
+        });
         if (i < 0) return;
         this._dSel = i;
-        const id = ids[i], sp = G.MONSTERS[id];
+        const id = d.order[i], sp = G.MONSTERS[id];
+        const rel = knownRelated(id);
         await G.ui.info(
           `<div class="mon-detail"><img class="big" src="${G.sprites.icon(id)}" alt="">` +
-          `<div><div class="md-name">${esc(sp.name)}</div><div class="md-line">${badges(sp.types)}</div>` +
+          `<div><div class="md-name">${esc(sp.name)}</div><div class="md-line">${tierBadge(id)}${badges(sp.types)}</div>` +
           `<p class="md-desc">${esc(sp.desc)}</p>` +
-          (d.caught[id] ? '' : '<p class="md-desc"><small>Bắt được để ghi đầy đủ vào sổ tay.</small></p>') +
+          (rel.length ? `<p class="md-desc"><small>Dạng cùng dòng đã gặp: ${esc(rel.join(', '))}</small></p>` : '') +
+          (d.caught[id] ? '' : '<p class="md-desc"><small>Bắt hoặc nuôi được để biết thêm.</small></p>') +
           '</div></div>'
         );
       }
@@ -213,9 +262,9 @@ window.G = window.G || {};
           { pos: 'corner', prompt: `Bạn chọn ${sp.name} (hệ ${G.TYPES[sp.types[0]].name})?`, cancel: false }
         );
         if (ok === 0) {
-          const m = G.Mon.create(id, 5);
+          const m = G.Mon.create(id, 5, { starter: true, apt: G.util.randInt(30, 40) });
           G.state.party.push(m);
-          G.state.dex.seen[id] = true;
+          G.discover(id);
           G.state.dex.caught[id] = true;
           G.audio.sfx('catch');
           await say(`${sp.name} đã trở thành bạn đồng hành của bạn!`);

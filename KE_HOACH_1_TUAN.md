@@ -17,14 +17,14 @@ Tổng số hình cần vẽ: **36 con thú** + 4 ảnh nền trận + 1 ảnh b
 
 - [x] **[Claude]** Bản chơi thử v0.1.
 - [x] **[Claude]** Tài liệu thiết kế `THIET_KE_GAME.md`.
-- [ ] **[Bạn]** Đọc `THIET_KE_GAME.md`, sửa tên thú hoặc ý nào chưa ưng, báo Claude.
-- [ ] **[Gemini]** Chọn phong cách hình (*Prompt 1*).
+- [x] **[Bạn]** Duyệt `THIET_KE_GAME.md`.
+- [x] **[Gemini]** Chọn phong cách hình: **chibi**.
 
-## Ngày 2 – Thứ Sáu 27/11: Hệ thống tu luyện và tiến hóa
+## Ngày 2 – Thứ Sáu 27/11 (làm xong 28/11): Hệ thống tu luyện và tiến hóa ✅
 
-- [ ] **[Claude]** Code các hệ thống: phẩm bậc, tư chất, rèn luyện (qua chiến đấu, thức ăn, Linh Quả), Âm Khí, tiến hóa rẽ nhánh và ẩn, sổ tay khám phá, đổi sang bộ thú mới.
-- [ ] **[Gemini]** Vẽ 15 hình dòng khởi đầu (*Prompt 2*, nhóm 1).
-- [ ] **[Bạn]** Tách nền, chép vào `assets/monsters/`, chơi thử thú khởi đầu tới cấp 16.
+- [x] **[Claude]** Code các hệ thống: phẩm bậc, tư chất, rèn luyện (qua chiến đấu, thức ăn, Linh Quả), Âm Khí, tiến hóa rẽ nhánh và ẩn, sổ tay khám phá, đổi sang bộ thú mới.
+- [x] **[Gemini]** Vẽ 15 hình dòng khởi đầu (*Prompt 2*, nhóm 1).
+- [ ] **[Bạn]** Chơi thử thú khởi đầu tới cấp 16, thử luyện theo một hướng xem ra dạng nào.
 
 **Xong khi:** luyện hướng khác nhau thì ra dạng tiến hóa khác nhau; sổ tay chỉ hiện những gì đã gặp.
 

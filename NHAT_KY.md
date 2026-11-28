@@ -5,7 +5,8 @@ Khi nhờ Claude hoặc Gemini, dán file này kèm theo để AI biết dự á
 
 ## Trạng thái hiện tại
 
-- Phiên bản: v0.1 (bản chơi được đầu tiên)
+- Phiên bản: v0.2 (đã có tư chất, rèn luyện, tiến hóa ẩn)
+- Chơi online: https://lkal-vietnam.github.io/bat-thu/ – repo `lkal-vietnam/bat-thu`
 - Công nghệ: HTML + JavaScript thuần, không thư viện ngoài, mở `index.html` là chạy
 - Màn hình logic 640 × 384, ô bản đồ 32 × 32
 - Dữ liệu nằm trong `js/data/`, code lõi trong `js/core/` và `js/scenes/`
@@ -24,6 +25,7 @@ Chi tiết đầy đủ trong `THIET_KE_GAME.md`. Tóm tắt:
 
 ## Nhật ký
 
+- 28/11 – Claude – **Xong phần code ngày 2 (v0.2):** phẩm bậc (`js/data/tiers.js`), tư chất, rèn luyện qua chiến đấu, thức ăn (Thịt Nướng / Vỏ Cứng / Lông Vũ), Linh Quả, Âm Khí ở Rừng Sâu, tiến hóa rẽ nhánh và ẩn (dừng được bằng X), nhánh Hắc Hóa, sổ tay khám phá (không lộ tổng số), thông báo "Khám phá mới". Đổi sang bộ 33 thú theo thiết kế (15 khởi đầu có ảnh thật, 18 thú hoang dùng hình tạm), Ốc Than thay Thằn Lửa, trùm dùng đội mới, thêm Lữ Khách kể lời đồn. File lưu v0.1 tự chuyển đổi. Thức Tỉnh và Liên kết làm ở ngày 3.
 - 28/11 – Bạn + Gemini – Chốt phong cách **chibi** (B). Gemini vẽ xong 15 hình dòng khởi đầu, bạn đẩy lên `assets/monsters/`.
 - 28/11 – Claude – Làm sạch lại 15 hình từ ảnh gốc: bỏ viền ám xanh/hồng, bỏ dấu ngôi sao ở góc ảnh Gemini, căn chân sát đáy. Nâng cấp `tools/tach-nen.html` cùng cách xử lý; thêm `tools/tach_nen.py` (Claude dùng) và `assets/TIEN_DO_HINH.md` theo dõi tiến độ hình (15/36).
 - 28/11 – Claude – Đưa dự án lên GitHub: repo `lkal-vietnam/bat-thu`, chơi online tại https://lkal-vietnam.github.io/bat-thu/ (GitHub Pages, nhánh `main`).

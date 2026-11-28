@@ -38,7 +38,8 @@ window.G = window.G || {};
           pFainting: false, eFainting: false, pGone: false, eGone: false, ball: null, evo: null };
         this._lastMain = 0;
         this._lastSkill = 0;
-        this.markSeen(this.E);
+        this.part = {}; // thành tích rèn luyện của từng thú đã ra sân
+        this.newFind = G.discover(this.E.species);
         G.scene = this;
         G.audio.music(cfg.kind === 'trainer' ? 'boss' : 'battle');
         this.run()
@@ -50,9 +51,17 @@ window.G = window.G || {};
     get P() { return this.party[this.pi]; },
     get E() { return this.enemies[this.ei]; },
     isTrainer() { return this.cfg.kind === 'trainer'; },
-    markSeen(m) { G.state.dex.seen[m.species] = true; },
     say(t, o) { return G.ui.say(t, o); },
-    onAction() {},
+    track(mon) { return this.part[mon.uid] || (this.part[mon.uid] = { dealt: false, hit: false, first: false }); },
+
+    // Bấm X trong lúc tiến hóa để dừng lại
+    onAction(act) {
+      if (act === 'b' && this.fx.evo && !this.fx.evo.done) this.fx.evo.cancel = true;
+    },
+
+    async announceFind(isNew, speciesId) {
+      if (isNew) await this.say(`Khám phá mới: ${G.MONSTERS[speciesId].name} đã được ghi vào sổ tay!`);
+    },
 
     label(who) {
       if (who === 'p') return G.Mon.name(this.P);
@@ -69,6 +78,8 @@ window.G = window.G || {};
       } else {
         await this.say(`Một con ${G.Mon.name(this.E)} hoang dã xuất hiện!`);
       }
+      await this.announceFind(this.newFind, this.E.species);
+      this.track(this.P);
       await this.say(`Lên nào, ${G.Mon.name(this.P)}!`);
       for (;;) {
         const act = await this.chooseAction();
@@ -184,6 +195,7 @@ window.G = window.G || {};
       const ps = G.Mon.stats(this.P).spd, es = G.Mon.stats(this.E).spd;
       const pFirst = ps > es || (ps === es && Math.random() < 0.5);
       const order = pFirst ? [['p', act.skill], ['e', eSkill]] : [['e', eSkill], ['p', act.skill]];
+      if (pFirst) this.track(this.P).first = true;
       for (const [who, skill] of order) {
         await this.useSkill(who, skill);
         const r = await this.checkFaints();
@@ -275,6 +287,8 @@ window.G = window.G || {};
       this.fx[tw + 'Hit'] = 0.45;
       G.audio.sfx(mult > 1 ? 'super' : mult < 1 ? 'weak' : 'hit');
       target.hp = Math.max(0, target.hp - dmg);
+      if (who === 'p') this.track(user).dealt = true;
+      else if (target.hp > 0) this.track(target).hit = true;
       await this.animHp();
       if (crit) await this.say('Đòn chí mạng!');
       if (mult > 1) await this.say('Rất hiệu quả!');
@@ -295,8 +309,9 @@ window.G = window.G || {};
         if (this.isTrainer() && this.ei < this.enemies.length - 1) {
           this.ei++;
           Object.assign(this.fx, { eFainting: false, eFaint: 0, eGone: false, intro: 0.6 });
-          this.markSeen(this.E);
+          const isNew = G.discover(this.E.species);
           await this.say(`${this.cfg.trainerName} cho ra ${G.Mon.name(this.E)}!`);
+          await this.announceFind(isNew, this.E.species);
           return 'swap';
         }
         return 'win';
@@ -319,6 +334,7 @@ window.G = window.G || {};
     async switchTo(idx, forced) {
       if (!forced) await this.say(`${G.Mon.name(this.P)}, quay về!`);
       this.pi = idx;
+      this.track(this.P);
       Object.assign(this.fx, { pFainting: false, pFaint: 0, pGone: false, pIntro: 1 });
       await this.say(`Lên nào, ${G.Mon.name(this.P)}!`);
     },
@@ -402,20 +418,54 @@ window.G = window.G || {};
       return null;
     },
 
-    async evolveAnim(m) {
-      const from = m.species, to = G.MONSTERS[from].evolve.to;
+    async evolveAnim(m, to) {
+      const from = m.species;
       const oldName = G.Mon.name(m);
-      this.fx.evo = { from, to, t: 0, done: false };
-      await this.say(`Ồ? ${oldName} đang tiến hóa!`, { auto: 900, keep: true });
+      this.fx.evo = { from, to, t: 0, done: false, cancel: false };
+      await this.say(`Ồ? ${oldName} đang tiến hóa! (Bấm X để dừng lại)`, { auto: 1100, keep: true });
       G.audio.sfx('evolve');
-      await U().wait(2200);
-      G.Mon.evolve(m);
+      await U().wait(2400);
+      if (this.fx.evo.cancel) {
+        m.evoHold = m.level;
+        this.fx.evo = null;
+        await this.say(`Hử? ${oldName} đã ngừng tiến hóa.`);
+        return;
+      }
+      G.Mon.evolve(m, to);
       this.fx.evo.done = true;
-      G.state.dex.seen[to] = true;
+      const isNew = G.discover(to);
       G.state.dex.caught[to] = true;
       G.audio.sfx('levelup');
       await this.say(`Chúc mừng! ${oldName} đã tiến hóa thành ${G.MONSTERS[to].name}!`);
+      await this.announceFind(isNew, to);
       this.fx.evo = null;
+    },
+
+    // Thưởng rèn luyện sau trận thắng (cách A trong thiết kế) + Âm Khí ẩn ở Rừng Sâu
+    async applyTraining() {
+      for (const [uid, t] of Object.entries(this.part)) {
+        const m = this.party.find((x) => x.uid === uid);
+        if (!m) continue;
+        if (this.zone === 'rung_sau') m.amKhi = (m.amKhi || 0) + 1;
+        const parts = [];
+        const add = (stat) => { const g = G.Mon.addTrain(m, stat, 2); if (g) parts.push(`${G.TRAIN_NAMES[stat]} +${g}`); };
+        if (t.dealt) add('atk');
+        if (t.hit && m.hp > 0) add('def');
+        if (t.first) add('spd');
+        if (parts.length) await this.say(`${G.Mon.name(m)} rèn luyện thêm: ${parts.join(', ')}.`);
+      }
+    },
+
+    async rollDrops() {
+      if (this.isTrainer()) return;
+      for (const d of G.WILD_DROPS) {
+        if (Math.random() < d.chance) {
+          G.state.bag[d.id] = (G.state.bag[d.id] || 0) + 1;
+          G.audio.sfx('buy');
+          await this.say(`Bạn nhặt được ${G.ITEMS[d.id].name}!`);
+          return;
+        }
+      }
     },
 
     async finish(result) {
@@ -424,10 +474,13 @@ window.G = window.G || {};
         const reward = this.isTrainer() ? this.cfg.reward || 0 : this.enemies.reduce((a, m) => a + m.level * 8, 0);
         s.money += reward;
         await this.say(`Bạn nhận được ${reward} xu.`);
+        await this.applyTraining();
+        await this.rollDrops();
       }
       if (result === 'win' || result === 'catch') {
         for (const m of this.party) {
-          if (m.hp > 0 && G.Mon.canEvolve(m)) await this.evolveAnim(m);
+          const to = m.hp > 0 ? G.Mon.evoTarget(m) : null;
+          if (to) await this.evolveAnim(m, to);
         }
       }
       for (const m of this.party) m.status = null;
@@ -592,12 +645,26 @@ window.G = window.G || {};
       let cx = x + 12 + ctx.measureText(name).width + 10;
       if (m.status && m.status.type === 'ngu') {
         ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
-        ctx.fillStyle = '#7b5cc4';
+        ctx.fillStyle = '#5b6b8c';
         U().roundRect(ctx, cx, y + 10, 36, 16, 8); ctx.fill();
         ctx.fillStyle = '#fff';
         ctx.textAlign = 'center';
         ctx.fillText('NGỦ', cx + 18, y + 18.5);
         cx += 44;
+      }
+      const tier = G.MONSTERS[m.species].tier;
+      if (tier && tier !== 'pham') {
+        const T = G.TIERS[tier];
+        ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+        const tw = ctx.measureText(T.name).width + 14;
+        if (cx + tw < x + w - 46) {
+          ctx.fillStyle = T.color;
+          U().roundRect(ctx, cx, y + 10, tw, 16, 8); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.textAlign = 'center';
+          ctx.fillText(T.name, cx + tw / 2, y + 18.5);
+          cx += tw + 8;
+        }
       }
       ctx.textAlign = 'right';
       ctx.fillStyle = '#4a463c';

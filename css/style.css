@@ -148,6 +148,15 @@ table.stats td:last-child { font-weight: 600; }
 .md-skills { margin-top: 1.2cqw; display: grid; grid-template-columns: 1fr 1fr; gap: .6cqw; }
 .md-skill { background: #efe9da; border-radius: 8px; padding: .6cqw 1cqw; }
 .md-desc { color: #4a463c; margin: 1.2cqw 0 0; }
+.md-train { margin-left: auto; min-width: 27cqw; background: #efe9da; border-radius: 10px; padding: 1cqw 1.4cqw; }
+.md-sub { font-weight: 600; margin-bottom: .6cqw; }
+.tr-row { display: grid; grid-template-columns: 5.5cqw 1fr 4cqw; align-items: center; gap: .8cqw; margin: .5cqw 0; }
+.tr-row b { text-align: right; }
+.tr-bar { height: 1.1cqw; background: #d8d2c2; border-radius: 99px; overflow: hidden; }
+.tr-bar i { display: block; height: 100%; }
+.tr-atk { background: #e2603a; }
+.tr-def { background: #6b8f5a; }
+.tr-spd { background: #3b8fd9; }
 
 /* ---------- Điều khiển cảm ứng ---------- */
 #touch {
