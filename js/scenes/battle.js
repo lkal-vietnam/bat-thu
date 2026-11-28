@@ -52,7 +52,7 @@ window.G = window.G || {};
     get E() { return this.enemies[this.ei]; },
     isTrainer() { return this.cfg.kind === 'trainer'; },
     say(t, o) { return G.ui.say(t, o); },
-    track(mon) { return this.part[mon.uid] || (this.part[mon.uid] = { dealt: false, hit: false, first: false }); },
+    track(mon) { return this.part[mon.uid] || (this.part[mon.uid] = { hits: 0, taken: 0, first: 0, darkKos: 0 }); },
 
     // Bấm X trong lúc tiến hóa để dừng lại
     onAction(act) {
@@ -195,7 +195,7 @@ window.G = window.G || {};
       const ps = G.Mon.stats(this.P).spd, es = G.Mon.stats(this.E).spd;
       const pFirst = ps > es || (ps === es && Math.random() < 0.5);
       const order = pFirst ? [['p', act.skill], ['e', eSkill]] : [['e', eSkill], ['p', act.skill]];
-      if (pFirst) this.track(this.P).first = true;
+      if (pFirst) this.track(this.P).first++;
       for (const [who, skill] of order) {
         await this.useSkill(who, skill);
         const r = await this.checkFaints();
@@ -287,8 +287,8 @@ window.G = window.G || {};
       this.fx[tw + 'Hit'] = 0.45;
       G.audio.sfx(mult > 1 ? 'super' : mult < 1 ? 'weak' : 'hit');
       target.hp = Math.max(0, target.hp - dmg);
-      if (who === 'p') this.track(user).dealt = true;
-      else if (target.hp > 0) this.track(target).hit = true;
+      if (who === 'p') this.track(user).hits++;
+      else if (target.hp > 0) this.track(target).taken++;
       await this.animHp();
       if (crit) await this.say('Đòn chí mạng!');
       if (mult > 1) await this.say('Rất hiệu quả!');
@@ -299,6 +299,7 @@ window.G = window.G || {};
       if (this.E.hp <= 0) {
         G.audio.sfx('faint');
         this.fx.eFainting = true;
+        if (this.zone === 'rung_sau' && G.MONSTERS[this.E.species].types.includes('toi') && this.P.hp > 0) this.track(this.P).darkKos++;
         await U().wait(450);
         await this.say(`${this.label('e')} đã gục!`);
         if (this.P.hp > 0) {
@@ -319,6 +320,7 @@ window.G = window.G || {};
       if (this.P.hp <= 0) {
         G.audio.sfx('faint');
         this.fx.pFainting = true;
+        G.Mon.addBond(this.P, -3);
         await U().wait(450);
         await this.say(`${G.Mon.name(this.P)} đã gục!`);
         if (this.party.some((m) => m.hp > 0)) {
@@ -340,11 +342,15 @@ window.G = window.G || {};
     },
 
     async giveExp(mon, gain) {
+      const before = G.Mon.stats(mon);
       const events = G.Mon.addExp(mon, gain);
-      for (const ev of events) {
+      const lastLevel = events.map((e) => e.type).lastIndexOf('level');
+      for (let i = 0; i < events.length; i++) {
+        const ev = events[i];
         if (ev.type === 'level') {
           G.audio.sfx('levelup');
           await this.say(`${G.Mon.name(mon)} lên cấp ${ev.level}!`);
+          if (i === lastLevel) await this.say(G.Mon.statGainText(before, G.Mon.stats(mon)));
         } else if (ev.type === 'learn') {
           await this.learnSkill(mon, ev.skill);
         }
@@ -441,17 +447,23 @@ window.G = window.G || {};
       this.fx.evo = null;
     },
 
-    // Thưởng rèn luyện sau trận thắng (cách A trong thiết kế) + Âm Khí ẩn ở Rừng Sâu
+    // Thưởng rèn luyện sau trận thắng: theo cách đánh, hướng trùng sở trường được nhân đôi.
+    // Kèm Âm Khí (ẩn) và Liên kết (ẩn, chỉ thú khởi đầu).
     async applyTraining() {
       for (const [uid, t] of Object.entries(this.part)) {
         const m = this.party.find((x) => x.uid === uid);
         if (!m) continue;
-        if (this.zone === 'rung_sau') m.amKhi = (m.amKhi || 0) + 1;
+        m.amKhi = (m.amKhi || 0) + t.darkKos;
+        G.Mon.addBond(m, 2);
+        const role = G.Mon.role(m.species);
+        const base = { atk: Math.min(3, t.hits), def: m.hp > 0 ? Math.min(3, t.taken) : 0, spd: Math.min(3, t.first) };
         const parts = [];
-        const add = (stat) => { const g = G.Mon.addTrain(m, stat, 2); if (g) parts.push(`${G.TRAIN_NAMES[stat]} +${g}`); };
-        if (t.dealt) add('atk');
-        if (t.hit && m.hp > 0) add('def');
-        if (t.first) add('spd');
+        for (const stat of ['atk', 'def', 'spd']) {
+          const want = base[stat] * (role === stat ? 2 : 1);
+          if (!want) continue;
+          const g = G.Mon.addTrain(m, stat, want);
+          if (g) parts.push(`${G.TRAIN_NAMES[stat]} +${g}`);
+        }
         if (parts.length) await this.say(`${G.Mon.name(m)} rèn luyện thêm: ${parts.join(', ')}.`);
       }
     },

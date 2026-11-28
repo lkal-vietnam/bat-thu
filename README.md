@@ -21,14 +21,15 @@ Nếu muốn mở bằng "máy chủ" cho chắc ăn (khuyên dùng khi đã có
 
 Trên điện thoại có nút bấm ảo bên dưới màn hình.
 
-## Đã có trong bản này (v0.2)
+## Đã có trong bản này (v0.3)
 
 - Bản đồ 3 vùng: Làng Khởi Đầu, Đồng Cỏ Gió, Rừng Sâu
-- 33 loài thú (15 dòng khởi đầu có ảnh thật), 6 hệ, 19 chiêu thức, bảng khắc chế hệ
-- 5 phẩm bậc (Phàm, Linh, Huyền, Bán Thần, Thần), tư chất riêng từng con
-- Rèn luyện Công / Thủ / Tốc qua chiến đấu và thức ăn; Linh Quả tăng tư chất
-- Tiến hóa rẽ nhánh theo hướng rèn luyện, nhánh Hắc Hóa ẩn, bấm X để dừng tiến hóa
-- Sổ tay khám phá: chỉ hiện loài đã gặp
+- 53 loài thú (15 có ảnh thật), 6 hệ, 19 chiêu thức, bảng khắc chế hệ
+- 5 phẩm bậc (Phàm, Linh, Huyền, Bán Thần, Thần), tư chất riêng từng con, sở trường từng loài
+- Rèn luyện Công / Thủ / Tốc (tổng 255) theo cách đánh và thức ăn; Linh Quả tăng tư chất; hiện chỉ số tăng khi lên cấp
+- Thú khởi đầu: cấp 16 ra 1 trong 4 hướng hoặc Hắc Hóa bí mật, tiến hóa lần 2 ở cấp 36/40 theo tư chất
+- Thú hoang tiến hóa đường thẳng; bấm X để dừng tiến hóa
+- Sổ tay khám phá: chỉ hiện loài đã gặp; tái đấu trùm khi có thú cấp 30
 - Chọn thú khởi đầu, gặp thú ngẫu nhiên trong cỏ cao
 - Chiến đấu theo lượt: chiêu, túi đồ, đổi thú, chạy; chí mạng; trạng thái Ngủ
 - Bắt thú (bóng rung 3 lần), đội hình 6 con + kho
@@ -86,7 +87,8 @@ G.debug.wild('huou_nguyet', 10)
 G.debug.tp(36, 11)           // dịch chuyển tới gần trùm
 G.debug.train('def', 40)     // luyện Thủ +40 cho con đầu đội
 G.debug.apt(10)              // tăng tư chất con đầu đội
-G.debug.amKhi(30)            // đặt Âm Khí (thử nhánh Hắc Hóa)
+G.debug.amKhi(15)            // đặt Âm Khí (thử nhánh Hắc Hóa)
+G.debug.bond(150)            // đặt Liên kết (thử hướng Ánh Sáng)
 G.debug.secret()             // xem thông tin ẩn: tư chất, rèn luyện, sẽ tiến hóa thành gì
 ```
 

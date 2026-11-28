@@ -35,7 +35,13 @@ window.G = window.G || {};
       look: { shirt: '#e36f8a', hair: '#e6e6e6' },
       async talk() {
         await say('Bà Lành: Chào cháu! Để bà chữa cho đàn thú nhé.');
-        for (const m of G.state.party) G.Mon.healFull(m);
+        for (const m of G.state.party) { G.Mon.healFull(m); G.Mon.addBond(m, 1); }
+        const starter = G.state.party.find((m) => m.starter);
+        if (starter && starter.bond >= G.BOND_LIGHT) {
+          await say(`Bà Lành: ${G.Mon.name(starter)} nhìn cháu bằng ánh mắt tin tưởng lắm. Hai đứa thân nhau thật rồi.`);
+        } else if (starter && starter.bond >= 60) {
+          await say(`Bà Lành: Bà thấy ${G.Mon.name(starter)} ngày càng quấn cháu đấy.`);
+        }
         G.audio.sfx('heal');
         G.saveGame(true);
         await say('Bà Lành: Xong rồi, đàn thú khỏe như mới! Bà cũng đã lưu hành trình cho cháu.');
@@ -124,7 +130,35 @@ window.G = window.G || {};
       look: { shirt: '#2b2340', hair: '#f0f0f0', hat: '#1a1426' },
       async talk() {
         if (G.state.flags.bossBeaten) {
-          await say('Hắc Phong: Ngươi mạnh thật... Khu rừng này giờ là của ngươi.');
+          const best = Math.max(...G.state.party.map((m) => m.level));
+          if (best < 30) {
+            await say('Hắc Phong: Ngươi mạnh thật... Nhưng ta sẽ còn luyện tập. Khi thú của ngươi đạt cấp 30, hãy quay lại.');
+            return;
+          }
+          const c = await G.ui.choose(
+            [{ label: 'Tái đấu!' }, { label: 'Để sau' }],
+            { prompt: 'Hắc Phong: Ta đã luyện lại cả đội. Đấu thêm một trận chứ?', pos: 'corner' }
+          );
+          if (c !== 0) return;
+          const team = [
+            G.Mon.create('doi_huyet_nguyet', 36, { apt: 70 }),
+            G.Mon.create('nam_doc_ma', 38, { apt: 70 }),
+            G.Mon.create('cao_bong', 40, { apt: 75 }),
+          ];
+          const r = await G.World.battle({
+            kind: 'trainer', trainerName: 'Hắc Phong', enemies: team,
+            reward: 3000, zone: 'rung_sau', smartAI: true,
+          });
+          if (r === 'win') {
+            if (!G.state.flags.rematchWon) {
+              G.state.flags.rematchWon = true;
+              G.state.bag.dai_linh_qua = (G.state.bag.dai_linh_qua || 0) + 1;
+              await say('Hắc Phong: Phục ngươi rồi. Đây là Đại Linh Quả ta cất giữ bấy lâu.');
+            } else {
+              await say('Hắc Phong: Lại thua... Lần sau ta sẽ không nương tay!');
+            }
+            G.saveGame(true);
+          }
           return;
         }
         await say('Hắc Phong: Hừ, lại một kẻ muốn thách thức ta?');

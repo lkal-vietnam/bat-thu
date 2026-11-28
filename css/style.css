@@ -190,3 +190,4 @@ table.stats td:last-child { font-weight: 600; }
 .ab [data-act=a] { background: #b3412f; border-color: #e06a55; }
 
 #help { color: #9a9cab; font-size: 13px; text-align: center; margin: 0; }
+.tr-total { margin-top: .4cqw; font-size: .85em; color: #6b6658; text-align: right; }

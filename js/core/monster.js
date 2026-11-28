@@ -41,7 +41,7 @@ window.G = window.G || {};
         hp: 0,
         status: null,
       };
-      if (o.starter) mon.starter = true;
+      if (o.starter) { mon.starter = true; mon.bond = 0; }
       mon.hp = this.stats(mon).hp;
       return mon;
     },
@@ -86,9 +86,29 @@ window.G = window.G || {};
       return this.stats(mon).hp;
     },
 
+    // "Công +3 · Thủ +1 · Tốc +2 · HP +4" – chỉ số tăng khi lên cấp
+    statGainText(before, after) {
+      const parts = [['atk', 'Công'], ['def', 'Thủ'], ['spd', 'Tốc'], ['hp', 'HP']]
+        .map(([k, n]) => `${n} +${after[k] - before[k]}`);
+      return parts.join(' · ');
+    },
+
     healFull(mon) {
       mon.hp = this.maxHp(mon);
       mon.status = null;
+    },
+
+    // Sở trường của loài: chỉ số nổi trội nhất trong Công/Thủ/Tốc, hoặc 'balanced'
+    role(speciesId) {
+      const b = G.MONSTERS[speciesId].base;
+      const sorted = STATS.slice().sort((x, y) => b[y] - b[x]);
+      return b[sorted[0]] >= b[sorted[1]] * G.ROLE_MARGIN ? sorted[0] : 'balanced';
+    },
+
+    // ---------- Liên kết (chỉ thú khởi đầu, ẩn) ----------
+    addBond(mon, n) {
+      if (!mon || !mon.starter) return;
+      mon.bond = U().clamp((mon.bond || 0) + n, 0, G.BOND_MAX);
     },
 
     // ---------- Rèn luyện ----------
@@ -160,15 +180,24 @@ window.G = window.G || {};
       return best;
     },
 
-    // Dạng sẽ tiến hóa thành, hoặc null nếu chưa đủ điều kiện
+    // Cấp tiến hóa: dạng cuối thú khởi đầu tiến hóa sớm hơn nếu tư chất cao
+    evoLevel(mon, e) {
+      return e.levelLowApt && mon.apt < G.APT_FAST_EVO ? e.levelLowApt : e.level;
+    },
+
+    // Dạng sẽ tiến hóa thành, hoặc null nếu chưa đủ điều kiện.
+    // Thứ tự ưu tiên: Hắc Hóa (Âm Khí) > Ánh Sáng (Liên kết) > hướng rèn luyện cao nhất > mặc định
     evoTarget(mon) {
       const e = G.MONSTERS[mon.species].evolve;
-      if (!e || !e.level || mon.level < e.level) return null;
+      if (!e || !e.level || mon.level < this.evoLevel(mon, e)) return null;
       if (mon.evoHold && mon.level <= mon.evoHold) return null; // người chơi vừa dừng tiến hóa
       let to = e.default;
-      const main = this.mainTrain(mon);
-      if (main && e[main]) to = e[main];
       if (e.dark && (mon.amKhi || 0) >= G.AM_KHI_NEEDED) to = e.dark;
+      else if (e.bond && (mon.bond || 0) >= G.BOND_LIGHT) to = e.bond;
+      else {
+        const main = this.mainTrain(mon);
+        if (main && e[main]) to = e[main];
+      }
       return G.MONSTERS[to] ? to : null;
     },
 
@@ -187,7 +216,7 @@ window.G = window.G || {};
         for (const [k, sp] of Object.entries(G.MONSTERS)) {
           const e = sp.evolve;
           if (!e) continue;
-          for (const key of ['default', 'atk', 'def', 'spd', 'dark', 'awaken']) if (e[key] && G.MONSTERS[e[key]]) link(k, e[key]);
+          for (const key of ['default', 'atk', 'def', 'spd', 'bond', 'dark']) if (e[key] && G.MONSTERS[e[key]]) link(k, e[key]);
         }
         this._graph = g;
       }

@@ -37,24 +37,25 @@ Full body, 3/4 view facing LEFT, plain solid #00FF00 background, no shadow, no t
 Original design, not resembling any existing game franchise.
 ```
 
-### Prompt 2 – Vẽ từng con thú (ngày 2)
+### Prompt 2 – Vẽ từng con thú
 
-Làm trong **cùng một cuộc trò chuyện** với Prompt 1, mỗi lần một con:
+Làm trong **cùng một cuộc trò chuyện** đã chốt phong cách chibi, mỗi lần một con:
 
 ```
-Using exactly the same art style as version [A/B/C] above, draw: [mô tả tiếng Anh ở bảng dưới].
+Using exactly the same chibi art style as before, draw: [mô tả tiếng Anh ở bảng dưới].
 Requirements: one creature only, full body, centered, 3/4 view facing LEFT, square image,
 plain flat solid [#00FF00] background with no gradient, no ground, no shadow, no text.
 Original design, not resembling any existing game franchise.
 ```
 
-Thú màu xanh lá (hệ Cỏ) thì đổi nền thành **#FF00FF** để công cụ tách nền không xóa nhầm thân thú.
+- **Dạng tiến hóa:** thêm câu *"This is the evolved form of [tên dạng trước] you drew earlier; keep a clear family resemblance."*
+- **Dạng cuối (tiến hóa lần 2):** thêm câu *"This is the FINAL evolved form of [tên dạng trước]: bigger, more mature and more powerful. Keep the same color palette and signature features so it clearly belongs to the same family, but make the silhouette noticeably different."*
+- **Mẹo:** tải luôn ảnh dạng trước lên cùng tin nhắn. Gemini nhìn ảnh sẽ vẽ giống "họ hàng" hơn.
+- **Màu nền:** thú màu xanh lá (hệ Cỏ) đổi nền thành **#FF00FF**. Thú tím, đen, tối thì giữ nền **#00FF00**.
 
-| Mã file | Tên | Mô tả để dán vào prompt | Nền |
-|---|---|---|---|
-Tổng cộng 36 hình, chia 3 nhóm theo kế hoạch. Danh sách khớp với `THIET_KE_GAME.md`.
+Tổng cộng **56 hình**, chia 4 nhóm. Danh sách khớp với `THIET_KE_GAME.md`. Tiến độ từng hình xem ở `assets/TIEN_DO_HINH.md`.
 
-**Nhóm 1 – Dòng khởi đầu (ngày 2, 15 hình).** Vẽ dạng đầu trước. Khi vẽ dạng tiến hóa, thêm câu *"This is the evolved form of the creature [tên dạng đầu] you drew earlier; keep a clear family resemblance."*
+**Nhóm 1 – Dòng khởi đầu, dạng đầu và tiến hóa lần 1 (15 hình) – ĐÃ XONG ✅**
 
 | Mã file | Tên | Mô tả để dán vào prompt | Nền |
 |---|---|---|---|
@@ -74,19 +75,19 @@ Tổng cộng 36 hình, chia 3 nhóm theo kế hoạch. Danh sách khớp với 
 | `phong_diep` | Phong Diệp | light airy plant creature, leaves swirling around it like wings, slightly floating | #FF00FF |
 | `thanh_moc_vuong` | Thanh Mộc Vương | regal forest king creature, crown of glowing flowers, vines and leaves flowing like a cape | #FF00FF |
 
-**Nhóm 2 – Thú hoang (ngày 3, 18 hình).**
+**Nhóm 2 – Thú hoang (18 hình, đang vẽ).** Vẫn dùng hết, chỉ đổi thứ tự tiến hóa: Chuột Bông → Chuột Gió → Chuột Chiến, và Ếch Mưa → Ếch Bão → Cóc Đá.
 
 | Mã file | Tên | Mô tả để dán vào prompt | Nền |
 |---|---|---|---|
 | `chuot_bong` | Chuột Bông | fluffy beige mouse shaped like a cotton ball, big round ears, puffy tail | #00FF00 |
-| `chuot_chien` | Chuột Chiến | bold little mouse warrior, red scarf, scar over one eye, tough scruffy fur | #00FF00 |
 | `chuot_gio` | Chuột Gió | sleek mouse with wind-swept fur, long ears streaming back, swirl marks on its body | #00FF00 |
+| `chuot_chien` | Chuột Chiến | bold mouse warrior, red scarf, scar over one eye, tough scruffy fur | #00FF00 |
 | `dom_dom` | Đom Đóm | round yellow firefly creature, antennae with glowing tips, clear wings, glowing tail orb | #00FF00 |
 | `buom_den` | Bướm Đèn | elegant moth creature whose wings look like glowing paper lanterns, warm yellow light | #00FF00 |
 | `buom_ma` | Bướm Ma | ghostly dark moth, tattered purple-black wings with pale glowing eye-spots, eerie | #00FF00 |
 | `ech_mua` | Ếch Mưa | wide teal rain frog, big round eyes, pale belly, raindrop spots | #00FF00 |
-| `coc_da` | Cóc Đá | heavy toad with mossy stone skin, a tiny rain cloud floating above its head | #FF00FF |
 | `ech_bao` | Ếch Bão | bold storm frog, deep blue skin, swirling water spiral pattern on its back | #00FF00 |
+| `coc_da` | Cóc Đá | heavy toad with mossy stone skin, a tiny rain cloud floating above its head | #FF00FF |
 | `nam_lun` | Nấm Lùn | short mushroom creature, cream stem body with tiny feet, red cap with white spots | #00FF00 |
 | `nam_co_thu` | Nấm Cổ Thụ | tall ancient mushroom creature, wide cap covered in moss and tiny mushrooms | #FF00FF |
 | `nam_doc_ma` | Nấm Độc Ma | sinister purple mushroom creature, glowing toxic green spots, drifting spores | #FF00FF |
@@ -97,7 +98,44 @@ Tổng cộng 36 hình, chia 3 nhóm theo kế hoạch. Danh sách khớp với 
 | `cao_bong` | Cáo Bóng | sleek dark shadow fox, navy-purple fur, glowing amber eyes, fluffy dark tail | #00FF00 |
 | `huou_nguyet` | Hươu Nguyệt | graceful pale moon deer, cream-white fur, golden antlers, star mark on forehead | #00FF00 |
 
-**Nhóm 3 – Bán Thần và Thần (ngày 4, 3 hình).** Thêm câu *"This is a legendary-class creature: make it look powerful, larger and more detailed than the others."*
+**Nhóm 3 – MỚI: dạng cuối và Hắc Hóa (20 hình).** Vẽ theo thứ tự trong bảng: Hắc Hóa cấp 16 trước, rồi tới các dạng cuối.
+
+*Hắc Hóa cấp 16 (3 hình):* thêm câu *"This is a dark, corrupted alternate evolution of [dạng đầu] you drew earlier: same family features, but a dark palette and a menacing yet still cute look."*
+
+| Mã file | Tên | Tiến hóa từ | Mô tả để dán vào prompt | Nền |
+|---|---|---|---|---|
+| `hac_viem_khuyen` | Hắc Viêm Khuyển | Hỏa Khuyển | dark fire hound, charcoal-black fur, violet-black flames on its head and tail, glowing red eyes | #00FF00 |
+| `rai_hac_thuy` | Rái Hắc Thủy | Rái Sương | dark otter, deep navy-black fur, inky black droplet crest, glowing purple markings and eyes | #00FF00 |
+| `hac_dang` | Hắc Đằng | Mầm Lá | dark plant creature, black-purple thorny vines instead of leaves, glowing purple eyes, shadowy aura | #00FF00 |
+
+*Dạng cuối của thú khởi đầu (15 hình):* dùng câu "FINAL evolved form" ở trên.
+
+| Mã file | Tên | Tiến hóa từ | Mô tả để dán vào prompt | Nền |
+|---|---|---|---|---|
+| `viem_lang_vuong` | Viêm Lang Vương | Hỏa Lang | towering fire wolf king, crimson fur, huge roaring flame mane like a crown, flame-wrapped paws, battle-ready pose | #00FF00 |
+| `nham_giap_lang` | Nham Giáp Lang | Nham Khuyển | massive wolf fully armored in thick volcanic rock plates, glowing lava lines between plates, shield-like shoulders | #00FF00 |
+| `luu_tinh_lang` | Lưu Tinh Lang | Hỏa Phong | sleek meteor fire wolf, streamlined body, long trailing comet flames, streaks of fire showing speed | #00FF00 |
+| `thai_duong_lang` | Thái Dương Lang | Kim Viêm Lang | radiant sun wolf, golden-white fur, blazing sun-disc halo behind it, majestic and divine | #00FF00 |
+| `hac_viem_ma_lang` | Hắc Viêm Ma Lang | Hắc Viêm Khuyển | ominous shadow-flame wolf, black fur, violet and black flames, glowing red eyes, spiky dark aura | #00FF00 |
+| `rai_hai_tuong` | Rái Hải Tướng | Rái Triều | commanding otter general standing proudly, cape made of a cresting wave, crown of sea foam, spear of swirling water | #00FF00 |
+| `rai_ran_vuong` | Rái Rạn Vương | Rái Đá Ngầm | huge calm otter carrying a whole coral reef on its back with tiny fish around it, heavy and sturdy | #00FF00 |
+| `rai_cuong_luu` | Rái Cuồng Lưu | Rái Lướt | streamlined torrent otter riding its own rushing wave, water jets from its tail, dynamic speed pose | #00FF00 |
+| `dai_duong_vuong` | Đại Dương Vương | Thương Hải Vương | majestic ocean king otter, long flowing mane of sea water, glowing pearl crown, soft aurora light | #00FF00 |
+| `vuc_tham_vuong` | Vực Thẳm Vương | Rái Hắc Thủy | abyssal dark otter king, navy-black body with glowing purple deep-sea patterns, inky flowing mane, eerie | #00FF00 |
+| `kiem_diep_tuong` | Kiếm Diệp Tướng | Lá Kiếm | plant general with large leaf-blade arms, armor of hardened bark, cape of leaves, fierce eyes | #FF00FF |
+| `co_thu_vuong` | Cổ Thụ Vương | Cổ Mộc | giant ancient tree guardian, thick bark body, huge leafy canopy on its back, roots spreading from its feet | #FF00FF |
+| `phong_diep_tien` | Phong Diệp Tiên | Phong Diệp | graceful wind-leaf spirit, many translucent leaf wings, floating inside a swirl of leaves, elegant | #FF00FF |
+| `van_hoa_vuong` | Vạn Hoa Vương | Thanh Mộc Vương | king of ten thousand flowers, radiant crown of white and golden blossoms (no pink), cape of vines and glowing petals | #FF00FF |
+| `gai_dem_vuong` | Gai Đêm Vương | Hắc Đằng | dark thorn king, body wrapped in black-purple thorny vines, crown of thorns, glowing purple eyes, shadowy | #00FF00 |
+
+*Dạng cuối của thú hoang (2 hình):*
+
+| Mã file | Tên | Tiến hóa từ | Mô tả để dán vào prompt | Nền |
+|---|---|---|---|---|
+| `buom_nguyet_quang` | Bướm Nguyệt Quang | Bướm Đèn | majestic moonlight moth, large silver-white wings with glowing crescent-moon patterns, soft pale yellow light | #00FF00 |
+| `nam_than_moc` | Nấm Thần Mộc | Nấm Cổ Thụ | enormous ancient mushroom spirit, stem like a tree trunk, wide cap with a tiny forest growing on top, wise old eyes | #FF00FF |
+
+**Nhóm 4 – Bán Thần và Thần (3 hình).** Thêm câu *"This is a legendary-class creature: make it look powerful, larger and more detailed than the others."*
 
 | Mã file | Tên | Mô tả để dán vào prompt | Nền |
 |---|---|---|---|
@@ -105,7 +143,7 @@ Tổng cộng 36 hình, chia 3 nhóm theo kế hoạch. Danh sách khớp với 
 | `bach_ho_phong` | Bạch Hổ Phong | white tiger with wind-swirl stripes, mane of flowing clouds | #00FF00 |
 | `co_long` | Cổ Long | ancient forest dragon, long serpentine body of wood and leaves, glowing jade eyes, flowers along its spine | #FF00FF |
 
-Sau khi có ảnh: mở `tools/tach-nen.html`, kéo ảnh vào, gõ đúng **mã file** (cột đầu), bấm *Tải về*, chép vào `assets/monsters/`.
+**Sau khi có ảnh:** đặt tên đúng mã file, nén thành zip và gửi cho Claude. Claude sẽ tách nền, đẩy lên GitHub và cập nhật tiến độ. Bạn cũng có thể tự tách nền bằng `tools/tach-nen.html`.
 
 ### Prompt 2b – Bản biến dị (đổi màu, làm sau)
 
@@ -131,8 +169,9 @@ Hãy đề xuất 6 loài thú mới cho vùng [Hang Đá]:
 - Trả về đúng định dạng JavaScript như mẫu, mỗi loài một khối.
 - Theo đúng bảng phẩm bậc trong THIET_KE_GAME.md: tổng chỉ số gốc (hp + atk + def + spd)
   Phàm 180–215, Linh 225–255, Huyền 265–295. Không đề xuất Bán Thần hay Thần.
-- Mỗi dòng có 1–2 dạng tiến hóa rẽ nhánh theo hướng rèn luyện (Công / Thủ / Tốc),
-  có thể thêm 1 nhánh Hắc Hóa hệ Tối. Đề xuất 1 đặc tính cho mỗi dòng và bản ★ của nó.
+- Thú hoang tiến hóa theo MỘT đường thẳng, giữ nguyên hệ: phần lớn tiến hóa 2 lần
+  (Phàm → Linh → Huyền), vài con chỉ 1 lần. Không có rẽ nhánh, không có Hắc Hóa.
+  Đề xuất 1 đặc tính cho mỗi dòng và bản ★ của nó.
 - Có đủ ba chất: dễ thương, ngầu, tối.
 - catchRate: thú thường 0.4–0.6, thú hiếm 0.08–0.15.
 - learnset chỉ dùng mã chiêu có trong skills.js. Nếu cần chiêu mới, đề xuất trong một khối G.SKILLS riêng.

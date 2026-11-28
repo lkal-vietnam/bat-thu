@@ -12,9 +12,9 @@ G.ITEMS = {
   bong_tot:    { name: 'Bóng Tốt',    kind: 'ball', bonus: 1.6, price: 300, color: '#3b7fe0', desc: 'Tỉ lệ bắt cao hơn bóng thường.' },
   thuoc_hoi:   { name: 'Thuốc Hồi',   kind: 'heal', amount: 25, price: 120, desc: 'Hồi 25 máu cho một con thú.' },
   thuoc_lon:   { name: 'Thuốc Lớn',   kind: 'heal', amount: 70, price: 350, desc: 'Hồi 70 máu cho một con thú.' },
-  thit_nuong:  { name: 'Thịt Nướng',  kind: 'train', stat: 'atk', amount: 6, price: 150, desc: 'Món khoái khẩu của thú ham đánh. Rèn luyện Công.' },
-  vo_cung:     { name: 'Vỏ Cứng',     kind: 'train', stat: 'def', amount: 6, price: 150, desc: 'Gặm cho cứng cáp. Rèn luyện Thủ.' },
-  long_vu:     { name: 'Lông Vũ',     kind: 'train', stat: 'spd', amount: 6, price: 150, desc: 'Nhẹ tênh, ăn vào thấy muốn chạy. Rèn luyện Tốc.' },
+  thit_nuong:  { name: 'Thịt Nướng',  kind: 'train', stat: 'atk', amount: 8, price: 150, desc: 'Món khoái khẩu của thú ham đánh. Rèn luyện Công.' },
+  vo_cung:     { name: 'Vỏ Cứng',     kind: 'train', stat: 'def', amount: 8, price: 150, desc: 'Gặm cho cứng cáp. Rèn luyện Thủ.' },
+  long_vu:     { name: 'Lông Vũ',     kind: 'train', stat: 'spd', amount: 8, price: 150, desc: 'Nhẹ tênh, ăn vào thấy muốn chạy. Rèn luyện Tốc.' },
   linh_qua:    { name: 'Linh Quả',    kind: 'apt', amount: 3, price: 0, desc: 'Quả quý hiếm, nâng tư chất của thú.' },
   dai_linh_qua:{ name: 'Đại Linh Quả', kind: 'apt', amount: 8, price: 0, desc: 'Cực hiếm. Nâng tư chất rất nhiều.' },
 };

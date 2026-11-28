@@ -97,6 +97,12 @@ window.G = window.G || {};
     },
 
     onStep() {
+      // Liên kết (ẩn): thú khởi đầu đứng đầu đội, mỗi 100 bước +1
+      const lead = G.state.party[0];
+      if (lead && lead.starter && lead.hp > 0) {
+        lead.walk = (lead.walk || 0) + 1;
+        if (lead.walk >= 100) { lead.walk = 0; G.Mon.addBond(lead, 1); }
+      }
       const enc = this.map.encounters[this.tileAt(this.p.x, this.p.y)];
       if (!enc) return;
       if (!G.state.party.some((m) => m.hp > 0)) return;

@@ -26,10 +26,18 @@ G.aptRank = function (apt) {
   return G.APT_RANKS.find((r) => apt >= r.min).name;
 };
 
-// Rèn luyện: mỗi hướng tối đa 100, tổng tối đa 200
-G.TRAIN_MAX = 100;
-G.TRAIN_TOTAL_MAX = 200;
+// Rèn luyện: tổng tối đa 255 điểm, dồn hết vào một hướng cũng được.
+// Chỉ số tăng khi lên cấp là phần riêng, không tính vào 255 điểm này.
+G.TRAIN_MAX = 255;
+G.TRAIN_TOTAL_MAX = 255;
 G.TRAIN_NAMES = { atk: 'Công', def: 'Thủ', spd: 'Tốc' };
 
-// Âm Khí cần để mở nhánh Hắc Hóa (ẩn)
-G.AM_KHI_NEEDED = 30;
+// Sở trường: chỉ số cao hơn chỉ số đứng thứ hai từ 15% trở lên
+G.ROLE_MARGIN = 1.15;
+G.ROLE_NAMES = { atk: 'Chuyên Công', def: 'Chuyên Thủ', spd: 'Chuyên Tốc', balanced: 'Cân bằng' };
+
+// Các ngưỡng ẩn
+G.AM_KHI_NEEDED = 15;    // Âm Khí để mở Hắc Hóa (mỗi thú hệ Tối bị hạ ở Rừng Sâu +1)
+G.BOND_LIGHT = 150;      // Liên kết để mở hướng Ánh Sáng của thú khởi đầu
+G.BOND_MAX = 255;
+G.APT_FAST_EVO = 60;     // tư chất từ mức này trở lên thì tiến hóa lần 2 sớm hơn

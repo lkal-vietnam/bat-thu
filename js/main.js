@@ -67,6 +67,7 @@ window.G = window.G || {};
       }
       m.train = Object.assign({ atk: 0, def: 0, spd: 0 }, m.train || {});
       m.amKhi = m.amKhi || 0;
+      if (m.starter && typeof m.bond !== 'number') m.bond = 0;
       delete m.genes;
       m.skills = (m.skills || []).filter((id) => G.SKILLS[id]);
       if (!m.skills.length) m.skills = G.Mon.skillsAtLevel(G.MONSTERS[m.species], m.level);
@@ -168,7 +169,7 @@ window.G = window.G || {};
       ctx.font = '12px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(30,40,30,0.7)';
-      ctx.fillText('Bản demo v0.2', 10, H - 12);
+      ctx.fillText('Bản demo v0.3', 10, H - 12);
     },
   };
 
@@ -187,11 +188,17 @@ window.G = window.G || {};
     // Luyện thử: G.debug.train('def', 40) cho con đầu đội
     train(stat, n = 20, i = 0) { return G.Mon.addTrain(G.state.party[i], stat, n); },
     apt(n = 10, i = 0) { return G.Mon.addApt(G.state.party[i], n); },
-    amKhi(n = 30, i = 0) { G.state.party[i].amKhi = n; },
+    amKhi(n = 15, i = 0) { G.state.party[i].amKhi = n; },
+    bond(n = 150, i = 0) { G.state.party[i].bond = n; },
     // Xem thông tin ẩn của con đầu đội (chỉ dùng khi thử nghiệm)
     secret(i = 0) {
       const m = G.state.party[i];
-      return { loai: m.species, tuChat: m.apt, renLuyen: m.train, amKhi: m.amKhi, khoiDau: !!m.starter, seTienHoaThanh: G.Mon.evoTarget(m) };
+      const e = G.MONSTERS[m.species].evolve;
+      return {
+        loai: m.species, cap: m.level, tuChat: m.apt, soTruong: G.Mon.role(m.species), renLuyen: m.train,
+        amKhi: m.amKhi, lienKet: m.bond, khoiDau: !!m.starter,
+        capTienHoa: e && e.level ? G.Mon.evoLevel(m, e) : null, seTienHoaThanh: G.Mon.evoTarget(m),
+      };
     },
     level(n = 10) {
       for (const m of G.state.party) {

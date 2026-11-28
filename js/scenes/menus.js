@@ -28,8 +28,8 @@ window.G = window.G || {};
   function trainBars(m) {
     return ['atk', 'def', 'spd'].map((k) => {
       const v = m.train[k] || 0;
-      return `<div class="tr-row"><span>${G.TRAIN_NAMES[k]}</span><span class="tr-bar"><i class="tr-${k}" style="width:${v}%"></i></span><b>${v}</b></div>`;
-    }).join('');
+      return `<div class="tr-row"><span>${G.TRAIN_NAMES[k]}</span><span class="tr-bar"><i class="tr-${k}" style="width:${(v / G.TRAIN_TOTAL_MAX) * 100}%"></i></span><b>${v}</b></div>`;
+    }).join('') + `<div class="tr-total">Tổng ${G.Mon.trainTotal(m)}/${G.TRAIN_TOTAL_MAX}</div>`;
   }
 
   // Những dạng cùng dòng mà người chơi đã gặp
@@ -126,7 +126,7 @@ window.G = window.G || {};
         `<div class="mon-detail"><img class="big" src="${G.sprites.icon(m.species)}" alt="">` +
         `<div><div class="md-name">${esc(G.Mon.name(m))} <small>Lv${m.level}</small></div>` +
         `<div class="md-line">${tierBadge(m.species)}${badges(sp.types)}</div>` +
-        `<div class="md-line">Tư chất: <b>${G.aptRank(m.apt)}</b></div>` +
+        `<div class="md-line">Tư chất: <b>${G.aptRank(m.apt)}</b> · Sở trường: <b>${G.ROLE_NAMES[G.Mon.role(m.species)]}</b></div>` +
         `<div class="md-line">HP ${m.hp}/${st.hp} · còn ${next} EXP để lên cấp</div>` +
         `<table class="stats"><tr><td>Công</td><td>${st.atk}</td></tr><tr><td>Thủ</td><td>${st.def}</td></tr><tr><td>Tốc</td><td>${st.spd}</td></tr></table>` +
         `</div><div class="md-train"><div class="md-sub">Rèn luyện</div>${trainBars(m)}</div></div>` +
@@ -158,7 +158,7 @@ window.G = window.G || {};
           opts = party.map((m) => monOption(m, { disabled: m.hp <= 0 || m.hp >= G.Mon.maxHp(m) }));
         } else if (it.kind === 'train') {
           opts = party.map((m) => monOption(m, {
-            subHTML: `${G.TRAIN_NAMES[it.stat]} ${m.train[it.stat]}/${G.TRAIN_MAX}`,
+            subHTML: `${G.TRAIN_NAMES[it.stat]} ${m.train[it.stat]} · tổng ${G.Mon.trainTotal(m)}/${G.TRAIN_TOTAL_MAX}`,
             disabled: G.Mon.addTrainRoom(m, it.stat) <= 0,
           }));
         } else if (it.kind === 'apt') {
@@ -176,6 +176,7 @@ window.G = window.G || {};
           await say(`${name} hồi ${m.hp - before} máu.`);
         } else if (it.kind === 'train') {
           const g = G.Mon.addTrain(m, it.stat, it.amount);
+          G.Mon.addBond(m, 2);
           G.audio.sfx('levelup');
           await say(`${name} ăn ngon lành! Rèn luyện ${G.TRAIN_NAMES[it.stat]} +${g}.`);
         } else if (it.kind === 'apt') {
