@@ -24,6 +24,8 @@ Chi tiết đầy đủ trong `THIET_KE_GAME.md`. Tóm tắt:
 
 ## Nhật ký
 
+- 28/11 – Bạn + Gemini – Chốt phong cách **chibi** (B). Gemini vẽ xong 15 hình dòng khởi đầu, bạn đẩy lên `assets/monsters/`.
+- 28/11 – Claude – Làm sạch lại 15 hình từ ảnh gốc: bỏ viền ám xanh/hồng, bỏ dấu ngôi sao ở góc ảnh Gemini, căn chân sát đáy. Nâng cấp `tools/tach-nen.html` cùng cách xử lý; thêm `tools/tach_nen.py` (Claude dùng) và `assets/TIEN_DO_HINH.md` theo dõi tiến độ hình (15/36).
 - 28/11 – Claude – Đưa dự án lên GitHub: repo `lkal-vietnam/bat-thu`, chơi online tại https://lkal-vietnam.github.io/bat-thu/ (GitHub Pages, nhánh `main`).
 - 26/11 – Claude – Viết `THIET_KE_GAME.md` theo định hướng đã chốt; sắp lại `KE_HOACH_1_TUAN.md`; thay danh sách vẽ thú (36 hình) trong `HUONG_DAN_GEMINI.md`. Code chưa đổi, ngày 2 sẽ làm theo thiết kế mới.
 - 26/11 – Claude – Tạo khung game v0.1: 3 vùng (Làng Khởi Đầu, Đồng Cỏ Gió, Rừng Sâu), 14 loài, 6 hệ, 19 chiêu, chiến đấu theo lượt, bắt thú, EXP, học chiêu, tiến hóa, cửa hàng, chữa thú, ông gác rừng (mở đường khi có thú cấp 8), trùm Hắc Phong, sổ tay thú, lưu/chơi tiếp, điều khiển cảm ứng, công cụ tách nền `tools/tach-nen.html`.
