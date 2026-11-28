@@ -1,0 +1,1 @@
+Đặt ảnh thú vào thư mục này, tên file là mã thú, ví dụ: hoa_khuyen.png

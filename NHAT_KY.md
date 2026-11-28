@@ -1,0 +1,45 @@
+# Nhật ký dự án Rừng Thú
+
+Mỗi lần xong một việc, thêm một dòng ở trên cùng: ngày – ai làm – làm gì – file nào thay đổi.
+Khi nhờ Claude hoặc Gemini, dán file này kèm theo để AI biết dự án đang tới đâu.
+
+## Trạng thái hiện tại
+
+- Phiên bản: v0.1 (bản chơi được đầu tiên)
+- Công nghệ: HTML + JavaScript thuần, không thư viện ngoài, mở `index.html` là chạy
+- Màn hình logic 640 × 384, ô bản đồ 32 × 32
+- Dữ liệu nằm trong `js/data/`, code lõi trong `js/core/` và `js/scenes/`
+- Lưu game bằng localStorage, khóa `rung_thu_save_v1`
+
+## Định hướng đã chốt (26/11)
+
+Chi tiết đầy đủ trong `THIET_KE_GAME.md`. Tóm tắt:
+
+- **Cách chơi:** chơi không cần mạng trên máy tính và điện thoại; đánh theo lượt, thú nhanh hơn ra đòn trước.
+- **Bộ thú:** giả tưởng chung, dễ thương / ngầu / tối, thiết kế gốc. Có 5 phẩm bậc: Phàm, Linh, Huyền, Bán Thần, Thần. Mỗi con có tư chất riêng.
+- **Rèn luyện:** kết hợp 3 cách (chiến đấu, Võ Đường, thức ăn). Hướng rèn luyện quyết định nhánh tiến hóa.
+- **Khám phá:** mọi tiến hóa và nhánh đặc biệt đều ẩn, sổ tay chỉ hiện những gì đã gặp.
+- **Thú khởi đầu:** có đặc quyền ẩn — tư chất tối đa 100, Liên kết, Tuyệt Kỹ, Thức Tỉnh thành Bán Thần.
+- **Biến dị:** gặp 1/80, đổi màu, thêm hệ, phẩm bậc +1, tư chất +20, đặc tính ★.
+
+## Nhật ký
+
+- 28/11 – Claude – Đưa dự án lên GitHub: repo `lkal-vietnam/bat-thu`, chơi online tại https://lkal-vietnam.github.io/bat-thu/ (GitHub Pages, nhánh `main`).
+- 26/11 – Claude – Viết `THIET_KE_GAME.md` theo định hướng đã chốt; sắp lại `KE_HOACH_1_TUAN.md`; thay danh sách vẽ thú (36 hình) trong `HUONG_DAN_GEMINI.md`. Code chưa đổi, ngày 2 sẽ làm theo thiết kế mới.
+- 26/11 – Claude – Tạo khung game v0.1: 3 vùng (Làng Khởi Đầu, Đồng Cỏ Gió, Rừng Sâu), 14 loài, 6 hệ, 19 chiêu, chiến đấu theo lượt, bắt thú, EXP, học chiêu, tiến hóa, cửa hàng, chữa thú, ông gác rừng (mở đường khi có thú cấp 8), trùm Hắc Phong, sổ tay thú, lưu/chơi tiếp, điều khiển cảm ứng, công cụ tách nền `tools/tach-nen.html`.
+
+## Góp ý sau khi chơi thử (bạn điền)
+
+Điều thích:
+1.
+2.
+3.
+4.
+5.
+
+Điều muốn sửa:
+1.
+2.
+3.
+4.
+5.

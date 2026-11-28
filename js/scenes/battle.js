@@ -1,0 +1,646 @@
+// =============================================================
+// MÀN CHIẾN ĐẤU THEO LƯỢT
+// Luồng: chọn hành động → xếp lượt theo tốc độ → ra đòn → kiểm tra gục → lặp
+// Công thức sát thương:
+//   ((2 × cấp / 5 + 2) × uy lực × Tấn công / Phòng thủ / 50 + 2)
+//   × hệ số khắc chế × 1.5 nếu chiêu cùng hệ × chí mạng 1.5 (6,25%) × ngẫu nhiên 0.85–1
+// Công thức bắt thú:
+//   tỉ lệ gốc × (1 − 2/3 × máu hiện tại / máu tối đa) × hệ số bóng × 1.5 nếu đang ngủ
+// =============================================================
+window.G = window.G || {};
+
+(function () {
+  const U = () => G.util;
+  const esc = (s) => G.util.esc(s);
+
+  const PAL = {
+    lang:     { sky: '#bfe3ff', hill: '#a5d98a', ground: '#a9d97c', plat: '#8cc062' },
+    dong_co:  { sky: '#bfe3ff', hill: '#9fd38a', ground: '#a9d97c', plat: '#86bb5c' },
+    rung_sau: { sky: '#9cc6a8', hill: '#4f8f55', ground: '#6aa65a', plat: '#558f48' },
+  };
+  const EN = { x: 470, y: 142, size: 112 }; // vị trí thú địch
+  const PL = { x: 170, y: 262, size: 138 }; // vị trí thú của bạn
+
+  G.Battle = {
+    time: 0,
+
+    start(cfg) {
+      return new Promise((resolve) => {
+        this.cfg = cfg;
+        this._resolve = resolve;
+        this.enemies = cfg.enemies;
+        this.ei = 0;
+        this.party = G.state.party;
+        this.pi = Math.max(0, this.party.findIndex((m) => m.hp > 0));
+        this.zone = cfg.zone || 'dong_co';
+        this.disp = {};
+        this.fx = { intro: 1, pIntro: 0, pLunge: 0, eLunge: 0, pHit: 0, eHit: 0, pFaint: 0, eFaint: 0,
+          pFainting: false, eFainting: false, pGone: false, eGone: false, ball: null, evo: null };
+        this._lastMain = 0;
+        this._lastSkill = 0;
+        this.markSeen(this.E);
+        G.scene = this;
+        G.audio.music(cfg.kind === 'trainer' ? 'boss' : 'battle');
+        this.run()
+          .then((r) => this.finish(r))
+          .catch((err) => { console.error(err); this.finish('run'); });
+      });
+    },
+
+    get P() { return this.party[this.pi]; },
+    get E() { return this.enemies[this.ei]; },
+    isTrainer() { return this.cfg.kind === 'trainer'; },
+    markSeen(m) { G.state.dex.seen[m.species] = true; },
+    say(t, o) { return G.ui.say(t, o); },
+    onAction() {},
+
+    label(who) {
+      if (who === 'p') return G.Mon.name(this.P);
+      const n = G.Mon.name(this.E);
+      return this.isTrainer() ? `${n} của ${this.cfg.trainerName}` : `${n} hoang dã`;
+    },
+
+    // ---------------- Vòng lặp trận đấu ----------------
+    async run() {
+      await U().wait(350);
+      if (this.isTrainer()) {
+        await this.say(`${this.cfg.trainerName} muốn thách đấu!`);
+        await this.say(`${this.cfg.trainerName} cho ra ${G.Mon.name(this.E)}!`);
+      } else {
+        await this.say(`Một con ${G.Mon.name(this.E)} hoang dã xuất hiện!`);
+      }
+      await this.say(`Lên nào, ${G.Mon.name(this.P)}!`);
+      for (;;) {
+        const act = await this.chooseAction();
+        const r = await this.doTurn(act);
+        if (r) return r;
+      }
+    },
+
+    async chooseAction() {
+      for (;;) {
+        const i = await G.ui.choose(
+          [{ label: 'Chiêu thức' }, { label: 'Túi đồ' }, { label: 'Đổi thú' }, { label: 'Chạy', disabled: this.isTrainer() }],
+          { prompt: `${G.Mon.name(this.P)} sẽ làm gì?`, pos: 'battle', grid: true, cancel: false, start: this._lastMain }
+        );
+        this._lastMain = i;
+        if (i === 0) {
+          const s = await this.chooseSkill();
+          if (s) return { type: 'skill', skill: s };
+        } else if (i === 1) {
+          const a = await this.chooseItem();
+          if (a) return a;
+        } else if (i === 2) {
+          const t = await this.chooseSwitch(false);
+          if (t >= 0) return { type: 'switch', to: t };
+        } else if (i === 3) {
+          return { type: 'run' };
+        }
+      }
+    },
+
+    async chooseSkill() {
+      const P = this.P;
+      const opts = P.skills.map((id) => {
+        const s = G.SKILLS[id];
+        const info = s.kind === 'damage' ? `uy lực ${s.power}` : s.kind === 'heal' ? 'hồi máu' : 'ru ngủ';
+        return { labelHTML: esc(s.name), subHTML: `${G.ui.typeBadge(s.type)}${info}` };
+      });
+      const i = await G.ui.choose(opts, { prompt: 'Chọn chiêu thức', pos: 'battle-tall', start: this._lastSkill });
+      if (i < 0) return null;
+      this._lastSkill = i;
+      return P.skills[i];
+    },
+
+    async chooseItem() {
+      const bag = G.state.bag;
+      const ids = Object.keys(G.ITEMS).filter((id) => (bag[id] || 0) > 0);
+      if (!ids.length) { await this.say('Túi đồ trống trơn!'); return null; }
+      const opts = ids.map((id) => {
+        const it = G.ITEMS[id];
+        const blocked = it.kind === 'ball' && this.isTrainer();
+        return { label: it.name, sub: blocked ? 'không dùng với trùm' : `x${bag[id]}`, disabled: blocked };
+      });
+      const i = await G.ui.choose(opts, { prompt: 'Dùng vật phẩm nào?', pos: 'battle-tall' });
+      if (i < 0) return null;
+      const id = ids[i], it = G.ITEMS[id];
+      if (it.kind === 'ball') return { type: 'ball', item: id };
+      if (it.kind === 'heal') {
+        const t = await G.ui.choose(this.party.map((m) => this.monOpt(m, m.hp <= 0 || m.hp >= G.Mon.maxHp(m))),
+          { prompt: `Dùng ${it.name} cho con nào?`, pos: 'battle-tall' });
+        if (t < 0) return null;
+        return { type: 'heal', item: id, target: t };
+      }
+      return null;
+    },
+
+    monOpt(m, disabled) {
+      const max = G.Mon.maxHp(m);
+      return {
+        icon: G.sprites.icon(m.species),
+        labelHTML: `${esc(G.Mon.name(m))} <small>Lv${m.level}</small>`,
+        subHTML: m.hp <= 0 ? 'đã gục' : `${G.ui.hpBar(m.hp, max)}${m.hp}/${max}`,
+        disabled,
+      };
+    },
+
+    async chooseSwitch(forced) {
+      const opts = this.party.map((m, i) => this.monOpt(m, m.hp <= 0 || i === this.pi));
+      if (!opts.some((o) => !o.disabled)) {
+        if (!forced) await this.say('Không còn thú nào khác để đổi!');
+        return -1;
+      }
+      return G.ui.choose(opts, { prompt: forced ? 'Chọn thú ra sân tiếp theo' : 'Đổi sang con nào?', pos: 'battle-tall', cancel: !forced });
+    },
+
+    async doTurn(act) {
+      if (act.type === 'run') {
+        const ps = G.Mon.stats(this.P).spd, es = G.Mon.stats(this.E).spd;
+        if (ps >= es || U().chance(0.6)) { await this.say('Chạy thoát an toàn!'); return 'run'; }
+        await this.say('Không chạy thoát được!');
+        return this.enemyTurn();
+      }
+      if (act.type === 'ball') {
+        const r = await this.throwBall(act.item);
+        if (r) return r;
+        return this.enemyTurn();
+      }
+      if (act.type === 'heal') {
+        const it = G.ITEMS[act.item], m = this.party[act.target];
+        G.state.bag[act.item]--;
+        const before = m.hp;
+        m.hp = Math.min(G.Mon.maxHp(m), m.hp + it.amount);
+        G.audio.sfx('heal');
+        await this.animHp();
+        await this.say(`${G.Mon.name(m)} hồi ${m.hp - before} máu!`);
+        return this.enemyTurn();
+      }
+      if (act.type === 'switch') {
+        await this.switchTo(act.to, false);
+        return this.enemyTurn();
+      }
+      // Dùng chiêu: ai nhanh hơn đánh trước
+      const eSkill = this.aiPick();
+      const ps = G.Mon.stats(this.P).spd, es = G.Mon.stats(this.E).spd;
+      const pFirst = ps > es || (ps === es && Math.random() < 0.5);
+      const order = pFirst ? [['p', act.skill], ['e', eSkill]] : [['e', eSkill], ['p', act.skill]];
+      for (const [who, skill] of order) {
+        await this.useSkill(who, skill);
+        const r = await this.checkFaints();
+        if (r === 'swap') return null;
+        if (r) return r;
+      }
+      return null;
+    },
+
+    async enemyTurn() {
+      await this.useSkill('e', this.aiPick());
+      const r = await this.checkFaints();
+      return r === 'swap' ? null : r;
+    },
+
+    // Máy chọn chiêu: thường chọn chiêu có lợi nhất, đôi khi chọn bừa
+    aiPick() {
+      const E = this.E, P = this.P, list = E.skills;
+      if (!this.cfg.smartAI && Math.random() < 0.3) return list[U().randInt(0, list.length - 1)];
+      const eTypes = G.MONSTERS[E.species].types, pTypes = G.MONSTERS[P.species].types;
+      const hpRatio = E.hp / G.Mon.maxHp(E);
+      let best = list[0], bestScore = -1;
+      for (const id of list) {
+        const s = G.SKILLS[id];
+        let score = 0;
+        if (s.kind === 'damage') score = s.power * G.typeMultiplier(s.type, pTypes) * (eTypes.includes(s.type) ? 1.5 : 1) * s.accuracy;
+        else if (s.kind === 'sleep') score = P.status ? 0 : 50;
+        else if (s.kind === 'heal') score = hpRatio < 0.4 ? 90 : 0;
+        score *= 0.9 + Math.random() * 0.2;
+        if (score > bestScore) { bestScore = score; best = id; }
+      }
+      return best;
+    },
+
+    calcDamage(user, target, sk) {
+      const a = G.Mon.stats(user), d = G.Mon.stats(target);
+      const mult = G.typeMultiplier(sk.type, G.MONSTERS[target.species].types);
+      const stab = G.MONSTERS[user.species].types.includes(sk.type) ? 1.5 : 1;
+      const crit = Math.random() < 0.0625;
+      const base = ((2 * user.level) / 5 + 2) * sk.power * (a.atk / d.def) / 50 + 2;
+      const dmg = Math.max(1, Math.floor(base * mult * stab * (crit ? 1.5 : 1) * (0.85 + Math.random() * 0.15)));
+      return { dmg, mult, crit };
+    },
+
+    async useSkill(who, id) {
+      const user = who === 'p' ? this.P : this.E;
+      const target = who === 'p' ? this.E : this.P;
+      const tw = who === 'p' ? 'e' : 'p';
+      if (!user || user.hp <= 0) return;
+      const sk = G.SKILLS[id];
+
+      if (user.status && user.status.type === 'ngu') {
+        if (user.status.turns > 0) {
+          user.status.turns--;
+          G.audio.sfx('sleep');
+          await this.say(`${this.label(who)} đang ngủ say...`);
+          return;
+        }
+        user.status = null;
+        await this.say(`${this.label(who)} đã tỉnh dậy!`);
+      }
+
+      await this.say(`${this.label(who)} dùng ${sk.name}!`, { auto: 700, keep: true });
+      this.fx[who + 'Lunge'] = 0.3;
+      await U().wait(220);
+
+      if (!U().chance(sk.accuracy)) {
+        G.audio.sfx('miss');
+        await this.say('Nhưng trượt mất rồi!');
+        return;
+      }
+      if (sk.kind === 'heal') {
+        const max = G.Mon.maxHp(user);
+        if (user.hp >= max) { await this.say('Nhưng máu đã đầy rồi!'); return; }
+        user.hp = Math.min(max, user.hp + Math.ceil(max / 2));
+        G.audio.sfx('heal');
+        await this.animHp();
+        await this.say(`${this.label(who)} đã hồi phục sức lực!`);
+        return;
+      }
+      if (sk.kind === 'sleep') {
+        if (target.status) { await this.say('Nhưng không có tác dụng.'); return; }
+        target.status = { type: 'ngu', turns: U().randInt(1, 3) };
+        G.audio.sfx('sleep');
+        await this.say(`${this.label(tw)} đã ngủ thiếp đi!`);
+        return;
+      }
+      const { dmg, mult, crit } = this.calcDamage(user, target, sk);
+      this.fx[tw + 'Hit'] = 0.45;
+      G.audio.sfx(mult > 1 ? 'super' : mult < 1 ? 'weak' : 'hit');
+      target.hp = Math.max(0, target.hp - dmg);
+      await this.animHp();
+      if (crit) await this.say('Đòn chí mạng!');
+      if (mult > 1) await this.say('Rất hiệu quả!');
+      else if (mult < 1) await this.say('Không hiệu quả lắm...');
+    },
+
+    async checkFaints() {
+      if (this.E.hp <= 0) {
+        G.audio.sfx('faint');
+        this.fx.eFainting = true;
+        await U().wait(450);
+        await this.say(`${this.label('e')} đã gục!`);
+        if (this.P.hp > 0) {
+          const gain = G.Mon.expYield(this.E, this.isTrainer());
+          await this.say(`${G.Mon.name(this.P)} nhận được ${gain} EXP!`);
+          await this.giveExp(this.P, gain);
+        }
+        if (this.isTrainer() && this.ei < this.enemies.length - 1) {
+          this.ei++;
+          Object.assign(this.fx, { eFainting: false, eFaint: 0, eGone: false, intro: 0.6 });
+          this.markSeen(this.E);
+          await this.say(`${this.cfg.trainerName} cho ra ${G.Mon.name(this.E)}!`);
+          return 'swap';
+        }
+        return 'win';
+      }
+      if (this.P.hp <= 0) {
+        G.audio.sfx('faint');
+        this.fx.pFainting = true;
+        await U().wait(450);
+        await this.say(`${G.Mon.name(this.P)} đã gục!`);
+        if (this.party.some((m) => m.hp > 0)) {
+          const t = await this.chooseSwitch(true);
+          await this.switchTo(t, true);
+          return 'swap';
+        }
+        return 'lose';
+      }
+      return null;
+    },
+
+    async switchTo(idx, forced) {
+      if (!forced) await this.say(`${G.Mon.name(this.P)}, quay về!`);
+      this.pi = idx;
+      Object.assign(this.fx, { pFainting: false, pFaint: 0, pGone: false, pIntro: 1 });
+      await this.say(`Lên nào, ${G.Mon.name(this.P)}!`);
+    },
+
+    async giveExp(mon, gain) {
+      const events = G.Mon.addExp(mon, gain);
+      for (const ev of events) {
+        if (ev.type === 'level') {
+          G.audio.sfx('levelup');
+          await this.say(`${G.Mon.name(mon)} lên cấp ${ev.level}!`);
+        } else if (ev.type === 'learn') {
+          await this.learnSkill(mon, ev.skill);
+        }
+      }
+    },
+
+    async learnSkill(mon, id) {
+      const name = G.Mon.name(mon), sk = G.SKILLS[id];
+      if (mon.skills.length < 4) {
+        mon.skills.push(id);
+        await this.say(`${name} đã học được ${sk.name}!`);
+        return;
+      }
+      await this.say(`${name} muốn học ${sk.name}, nhưng đã nhớ đủ 4 chiêu.`);
+      const opts = mon.skills.map((s) => ({ label: G.SKILLS[s].name, subHTML: G.ui.typeBadge(G.SKILLS[s].type) }));
+      opts.push({ label: `Không học ${sk.name}` });
+      const i = await G.ui.choose(opts, { prompt: `Quên chiêu nào để học ${sk.name}?`, pos: 'battle-tall', cancel: false });
+      if (i >= 0 && i < mon.skills.length) {
+        const old = G.SKILLS[mon.skills[i]].name;
+        mon.skills[i] = id;
+        await this.say(`${name} đã quên ${old} và học được ${sk.name}!`);
+      } else {
+        await this.say(`${name} đã không học ${sk.name}.`);
+      }
+    },
+
+    async throwBall(itemId) {
+      const it = G.ITEMS[itemId];
+      G.state.bag[itemId]--;
+      const E = this.E, sp = G.MONSTERS[E.species];
+      await this.say(`Bạn ném ${it.name}!`, { auto: 500, keep: true });
+      G.audio.sfx('throw');
+      this.fx.ball = { t: 0, color: it.color, phase: 'fly', wt: null, caught: false };
+      await U().wait(450);
+      this.fx.eGone = true;
+      this.fx.ball.phase = 'sit';
+      await U().wait(450);
+
+      const max = G.Mon.maxHp(E);
+      let p = sp.catchRate * (1 - (2 / 3) * (E.hp / max)) * it.bonus * (E.status ? 1.5 : 1);
+      p = U().clamp(p, 0.01, 0.95);
+      const shakeP = Math.cbrt(p);
+      let shakes = 0;
+      while (shakes < 3 && Math.random() < shakeP) shakes++;
+      for (let i = 0; i < shakes; i++) {
+        this.fx.ball.wt = this.time;
+        G.audio.sfx('shake');
+        await U().wait(650);
+      }
+      if (shakes >= 3) {
+        G.audio.sfx('catch');
+        this.fx.ball.caught = true;
+        const name = G.Mon.name(E);
+        await this.say(`Bắt được ${name} rồi!`);
+        G.state.dex.caught[E.species] = true;
+        E.status = null;
+        if (G.state.party.length < 6) {
+          G.state.party.push(E);
+        } else {
+          G.Mon.healFull(E);
+          G.state.box.push(E);
+          await this.say(`Đội đã đủ 6 con, ${name} được gửi vào kho.`);
+        }
+        return 'catch';
+      }
+      this.fx.ball = null;
+      this.fx.eGone = false;
+      this.fx.eHit = 0.25;
+      const msgs = ['Ôi không! Nó thoát ra ngay lập tức!', 'Tiếc quá! Suýt chút nữa rồi!', 'Trời ơi! Chỉ thiếu một chút xíu nữa thôi!'];
+      await this.say(msgs[Math.min(shakes, 2)]);
+      return null;
+    },
+
+    async evolveAnim(m) {
+      const from = m.species, to = G.MONSTERS[from].evolve.to;
+      const oldName = G.Mon.name(m);
+      this.fx.evo = { from, to, t: 0, done: false };
+      await this.say(`Ồ? ${oldName} đang tiến hóa!`, { auto: 900, keep: true });
+      G.audio.sfx('evolve');
+      await U().wait(2200);
+      G.Mon.evolve(m);
+      this.fx.evo.done = true;
+      G.state.dex.seen[to] = true;
+      G.state.dex.caught[to] = true;
+      G.audio.sfx('levelup');
+      await this.say(`Chúc mừng! ${oldName} đã tiến hóa thành ${G.MONSTERS[to].name}!`);
+      this.fx.evo = null;
+    },
+
+    async finish(result) {
+      const s = G.state;
+      if (result === 'win') {
+        const reward = this.isTrainer() ? this.cfg.reward || 0 : this.enemies.reduce((a, m) => a + m.level * 8, 0);
+        s.money += reward;
+        await this.say(`Bạn nhận được ${reward} xu.`);
+      }
+      if (result === 'win' || result === 'catch') {
+        for (const m of this.party) {
+          if (m.hp > 0 && G.Mon.canEvolve(m)) await this.evolveAnim(m);
+        }
+      }
+      for (const m of this.party) m.status = null;
+      if (result === 'lose') {
+        await this.say('Bạn không còn thú nào chiến đấu được...');
+        s.money = Math.floor(s.money / 2);
+        for (const m of this.party) G.Mon.healFull(m);
+        G.World.respawn();
+        await this.say('Bạn vội chạy về làng. Bà Lành đã chữa cho đàn thú, nhưng bạn đánh rơi một nửa số xu.');
+      }
+      G.ui.hideAll();
+      G.World.enter();
+      if (result !== 'run') G.saveGame(true);
+      const r = this._resolve;
+      this._resolve = null;
+      if (r) r(result);
+    },
+
+    // ---------------- Hoạt ảnh ----------------
+    animHp() {
+      return new Promise((res) => {
+        const start = performance.now();
+        const tick = () => {
+          const ok = [this.P, this.E].every((m) => !m || Math.abs((this.disp[m.uid] ?? m.hp) - m.hp) < 0.01);
+          if (ok || performance.now() - start > 2000) res();
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      });
+    },
+
+    update(dt) {
+      this.time += dt;
+      const f = this.fx;
+      f.intro = Math.max(0, f.intro - dt * 2.2);
+      f.pIntro = Math.max(0, f.pIntro - dt * 2.5);
+      for (const k of ['pLunge', 'eLunge', 'pHit', 'eHit']) f[k] = Math.max(0, f[k] - dt);
+      if (f.pFainting) f.pFaint = Math.min(1, f.pFaint + dt * 2.5);
+      if (f.eFainting) f.eFaint = Math.min(1, f.eFaint + dt * 2.5);
+      if (f.ball) f.ball.t += dt;
+      if (f.evo) f.evo.t += dt;
+      for (const m of [this.P, this.E]) {
+        if (!m) continue;
+        const d = this.disp[m.uid] ?? m.hp;
+        const step = G.Mon.maxHp(m) * 1.4 * dt;
+        this.disp[m.uid] = Math.abs(d - m.hp) <= step ? m.hp : d + Math.sign(m.hp - d) * step;
+      }
+    },
+
+    draw(ctx) {
+      const W = G.W, H = G.H, f = this.fx, t = this.time;
+      const pal = PAL[this.zone] || PAL.dong_co;
+      const bg = G.sprites.images['bg:' + this.zone];
+      if (bg) {
+        G.sprites.drawCover(ctx, bg, 0, 0, W, H);
+      } else {
+        ctx.fillStyle = pal.sky;
+        ctx.fillRect(0, 0, W, H);
+        G.art.ell(ctx, ((t * 10) % (W + 160)) - 80, 46, 44, 13, 'rgba(255,255,255,0.85)');
+        G.art.ell(ctx, ((t * 6 + 360) % (W + 160)) - 80, 76, 34, 10, 'rgba(255,255,255,0.7)');
+        G.art.ell(ctx, 110, 158, 220, 64, pal.hill);
+        G.art.ell(ctx, 540, 166, 260, 72, pal.hill);
+        ctx.fillStyle = pal.ground;
+        ctx.fillRect(0, 158, W, H - 158);
+      }
+      G.art.ell(ctx, EN.x, EN.y - 4, 105, 22, pal.plat);
+      G.art.ell(ctx, PL.x, PL.y - 4, 125, 26, pal.plat);
+
+      if (f.evo) { this.drawEvo(ctx); return; }
+
+      if (!f.eGone && this.E) {
+        const lunge = f.eLunge > 0 ? -Math.sin((1 - f.eLunge / 0.3) * Math.PI) * 24 : 0;
+        const shake = f.eHit > 0 ? Math.sin(t * 70) * 5 : 0;
+        const white = f.eHit > 0 && Math.floor(f.eHit * 18) % 2 === 0 ? 0.85 : 0;
+        G.sprites.drawMonster(ctx, this.E.species, EN.x + f.intro * 340 + lunge + shake, EN.y + f.eFaint * 40, EN.size,
+          { faceRight: false, white, alpha: 1 - f.eFaint, t });
+      }
+      if (!f.pGone && this.P) {
+        const intro = Math.max(f.intro, f.pIntro);
+        const lunge = f.pLunge > 0 ? Math.sin((1 - f.pLunge / 0.3) * Math.PI) * 24 : 0;
+        const shake = f.pHit > 0 ? Math.sin(t * 70) * 5 : 0;
+        const white = f.pHit > 0 && Math.floor(f.pHit * 18) % 2 === 0 ? 0.85 : 0;
+        G.sprites.drawMonster(ctx, this.P.species, PL.x - intro * 340 + lunge + shake, PL.y + f.pFaint * 40, PL.size,
+          { faceRight: true, white, alpha: 1 - f.pFaint, t: t + 1 });
+      }
+      if (f.ball) this.drawBall(ctx);
+      this.drawEnemyBox(ctx);
+      this.drawPlayerBox(ctx);
+    },
+
+    drawBall(ctx) {
+      const b = this.fx.ball;
+      let x, y, rot = 0;
+      if (b.phase === 'fly') {
+        const u = Math.min(1, b.t / 0.45);
+        x = 90 + (EN.x - 90) * u;
+        y = 250 + (EN.y - 40 - 250) * u - Math.sin(u * Math.PI) * 110;
+        rot = u * 12;
+      } else {
+        x = EN.x;
+        y = EN.y - 12;
+        if (b.wt != null) {
+          const d = this.time - b.wt;
+          if (d < 0.45) rot = Math.sin(d * 24) * 0.5 * (1 - d / 0.45);
+        }
+      }
+      G.art.ball(ctx, x, y, 11, b.color, rot);
+      if (b.caught) {
+        ctx.fillStyle = '#ffe066';
+        for (let i = 0; i < 3; i++) {
+          const a = this.time * 3 + (i * Math.PI * 2) / 3;
+          G.art.ell(ctx, x + Math.cos(a) * 22, y - 10 + Math.sin(a) * 10, 3, 3, '#ffe066');
+        }
+      }
+    },
+
+    drawEvo(ctx) {
+      const e = this.fx.evo, W = G.W, H = G.H;
+      ctx.fillStyle = 'rgba(12,14,24,0.9)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(255,230,140,0.25)';
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 12; i++) {
+        const a = this.time * 0.8 + (i * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(W / 2, 170);
+        ctx.lineTo(W / 2 + Math.cos(a) * 400, 170 + Math.sin(a) * 400);
+        ctx.stroke();
+      }
+      let id = e.from, white = 0;
+      if (e.done) id = e.to;
+      else { id = Math.floor(e.t * (3 + e.t * 7)) % 2 ? e.to : e.from; white = 1; }
+      G.sprites.drawMonster(ctx, id, W / 2, 250, 150, { white, t: this.time });
+    },
+
+    drawPanelBox(ctx, x, y, w, h) {
+      ctx.fillStyle = '#fdfaf2';
+      U().roundRect(ctx, x, y, w, h, 10);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#3a3f58';
+      ctx.stroke();
+    },
+
+    drawHpBar(ctx, x, y, w, ratio) {
+      ratio = U().clamp(ratio, 0, 1);
+      ctx.fillStyle = '#d8d2c2';
+      U().roundRect(ctx, x, y, w, 9, 4.5); ctx.fill();
+      if (ratio > 0) {
+        ctx.fillStyle = ratio > 0.5 ? '#4caf50' : ratio > 0.2 ? '#f2b32d' : '#e2463b';
+        U().roundRect(ctx, x, y, Math.max(9, w * ratio), 9, 4.5); ctx.fill();
+      }
+    },
+
+    drawNameLine(ctx, m, x, y, w) {
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#2a2a2a';
+      ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';
+      const name = G.Mon.name(m);
+      ctx.fillText(name, x + 12, y + 18);
+      let cx = x + 12 + ctx.measureText(name).width + 10;
+      if (m.status && m.status.type === 'ngu') {
+        ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = '#7b5cc4';
+        U().roundRect(ctx, cx, y + 10, 36, 16, 8); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.fillText('NGỦ', cx + 18, y + 18.5);
+        cx += 44;
+      }
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#4a463c';
+      ctx.font = '500 14px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('Lv' + m.level, x + w - 12, y + 18);
+      return cx;
+    },
+
+    drawEnemyBox(ctx) {
+      const m = this.E;
+      if (!m || this.fx.eGone) return;
+      const x = 16, y = 16, w = 258, h = 60;
+      this.drawPanelBox(ctx, x, y, w, h);
+      const cx = this.drawNameLine(ctx, m, x, y, w);
+      if (G.state.dex.caught[m.species] && !this.isTrainer()) G.art.ball(ctx, Math.min(cx + 4, x + w - 60), y + 18, 6, '#e04b3c');
+      ctx.fillStyle = '#c0392b';
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('HP', x + 12, y + 42);
+      this.drawHpBar(ctx, x + 36, y + 37, w - 50, (this.disp[m.uid] ?? m.hp) / G.Mon.maxHp(m));
+    },
+
+    drawPlayerBox(ctx) {
+      const m = this.P;
+      if (!m) return;
+      const x = 370, y = 166, w = 254, h = 84;
+      this.drawPanelBox(ctx, x, y, w, h);
+      this.drawNameLine(ctx, m, x, y, w);
+      const max = G.Mon.maxHp(m);
+      const shown = Math.ceil(this.disp[m.uid] ?? m.hp);
+      ctx.fillStyle = '#c0392b';
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('HP', x + 12, y + 42);
+      this.drawHpBar(ctx, x + 36, y + 37, w - 50, shown / max);
+      ctx.fillStyle = '#2a2a2a';
+      ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${shown}/${max}`, x + w - 14, y + 60);
+      ctx.fillStyle = '#d8d2c2';
+      ctx.fillRect(x + 12, y + h - 11, w - 24, 4);
+      ctx.fillStyle = '#3b8fd9';
+      ctx.fillRect(x + 12, y + h - 11, (w - 24) * G.Mon.expProgress(m), 4);
+    },
+  };
+})();

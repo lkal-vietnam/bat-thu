@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Rừng Thú – game bắt thú 2D</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+    <div id="game">
+      <canvas id="screen" width="640" height="384" aria-label="Màn hình game Rừng Thú"></canvas>
+      <div id="dialog" class="hidden">
+        <div id="dialog-text"></div>
+        <div id="dialog-next" aria-hidden="true">▼</div>
+      </div>
+      <div id="panel" class="hidden"></div>
+    </div>
+
+    <div id="touch" aria-hidden="true">
+      <div class="dpad">
+        <button data-dir="up">▲</button>
+        <button data-dir="left">◀</button>
+        <button data-dir="right">▶</button>
+        <button data-dir="down">▼</button>
+      </div>
+      <div class="ab">
+        <button data-act="b">B</button>
+        <button data-act="a">A</button>
+      </div>
+    </div>
+
+    <p id="help">Mũi tên hoặc WASD: di chuyển · Z, Space, Enter: chọn / nói chuyện · X, Esc: menu / quay lại · M: bật/tắt âm thanh</p>
+  </main>
+
+  <!-- Dữ liệu game (sửa nội dung ở đây) -->
+  <script src="js/data/types.js"></script>
+  <script src="js/data/skills.js"></script>
+  <script src="js/data/monsters.js"></script>
+  <script src="js/data/items.js"></script>
+  <script src="js/data/maps.js"></script>
+  <script src="js/data/npcs.js"></script>
+
+  <!-- Lõi game -->
+  <script src="js/core/utils.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/art.js"></script>
+  <script src="js/core/sprites.js"></script>
+  <script src="js/core/monster.js"></script>
+  <script src="js/core/save.js"></script>
+  <script src="js/core/input.js"></script>
+  <script src="js/core/ui.js"></script>
+
+  <!-- Các màn chơi -->
+  <script src="js/scenes/world.js"></script>
+  <script src="js/scenes/battle.js"></script>
+  <script src="js/scenes/menus.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
