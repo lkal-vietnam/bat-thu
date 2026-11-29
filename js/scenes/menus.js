@@ -120,31 +120,65 @@ window.G = window.G || {};
       }
     },
 
+    // Chi tiết thú: 3 trang (Thông tin / Chỉ số / Chiêu thức), vuốt ngang hoặc ◀ ▶ để đổi
     async detail(m) {
       const sp = G.MONSTERS[m.species], st = G.Mon.stats(m);
+      const max = G.Mon.maxHp(m);
       const next = m.level >= G.Mon.MAX_LEVEL ? 0 : G.Mon.expForLevel(m.level + 1) - m.exp;
-      const skills = m.skills.map((id) => {
-        const s = G.SKILLS[id];
-        const info = s.kind === 'damage' ? 'uy lực ' + s.power : s.kind === 'heal' ? 'hồi máu' : 'ru ngủ';
-        return `<div class="md-skill">${G.ui.typeBadge(s.type)} ${esc(s.name)} <small>${info}</small></div>`;
-      }).join('');
       const rel = knownRelated(m.species);
       const tr = G.Mon.traitText(m);
       const ist = G.sprites.iconStyle(m);
-      await G.ui.info(
-        `<div class="mon-detail"><img class="big" src="${G.sprites.monIcon(m)}" alt=""${ist ? ` style="${ist}"` : ''}>` +
-        `<div><div class="md-name">${esc(G.Mon.name(m))} <small>Lv${m.level}</small></div>` +
-        `<div class="md-line">${tierBadge(m)}${badges(G.Mon.types(m))}${m.variant ? ' <span class="variant-tag">✦ Biến dị</span>' : ''}</div>` +
-        `<div class="md-line">Tư chất: <b>${G.aptRank(m.apt)}</b> · Sở trường: <b>${G.ROLE_NAMES[G.Mon.role(m.species)]}</b></div>` +
-        `<div class="md-line">HP ${m.hp}/${st.hp} · còn ${next} EXP để lên cấp</div>` +
-        `<table class="stats"><tr><td>Công</td><td>${st.atk}</td></tr><tr><td>Thủ</td><td>${st.def}</td></tr><tr><td>Tốc</td><td>${st.spd}</td></tr></table>` +
-        `</div><div class="md-side"><div class="md-train"><div class="md-sub">Rèn luyện</div>${trainBars(m)}</div>` +
-        (tr ? `<div class="md-train md-trait-box"><div class="md-sub">Đặc tính: ${esc(tr.name)}</div><small>${esc(tr.desc)}</small></div>` : '') +
-        '</div></div>' +
-        `<div class="md-skills">${skills}</div>` +
-        `<p class="md-desc">${esc(sp.desc)}</p>` +
-        (rel.length ? `<p class="md-desc"><small>Dạng cùng dòng đã gặp: ${esc(rel.join(', '))}</small></p>` : '')
-      );
+      const bar = (pct, cls, color) => `<span class="pg-bar"><i class="${cls || ''}" style="width:${Math.round(pct * 100)}%${color ? ';background:' + color : ''}"></i></span>`;
+      const hpPct = max ? m.hp / max : 0;
+      const hpCol = hpPct > 0.5 ? '#4caf50' : hpPct > 0.2 ? '#f2b32d' : '#e2463b';
+
+      const info =
+        '<div class="pg-info">' +
+          `<div class="pg-art"><img src="${G.sprites.monIcon(m)}" alt=""${ist ? ` style="${ist}"` : ''}></div>` +
+          '<div class="pg-col">' +
+            `<div class="md-line">${tierBadge(m)}${badges(G.Mon.types(m))}${m.variant ? '<span class="variant-tag">✦ Biến dị</span>' : ''}</div>` +
+            `<div class="pg-row"><span>HP</span>${bar(hpPct, '', hpCol)}<b>${m.hp}/${max}</b></div>` +
+            `<div class="pg-row"><span>EXP</span>${bar(G.Mon.expProgress(m), 'pg-exp')}<b>${next ? 'còn ' + next : 'tối đa'}</b></div>` +
+            `<div class="pg-kv"><span>Tư chất</span><b>${G.aptRank(m.apt)}</b></div>` +
+            `<div class="pg-kv"><span>Sở trường</span><b>${G.ROLE_NAMES[G.Mon.role(m.species)]}</b></div>` +
+            `<p class="md-desc">${esc(sp.desc)}</p>` +
+            (rel.length ? `<p class="md-desc"><small>Dạng cùng dòng đã gặp: ${esc(rel.join(', '))}</small></p>` : '') +
+          '</div>' +
+        '</div>';
+
+      const top = Math.max(st.atk, st.def, st.spd, 1);
+      const statRow = (label, v, cls) => `<div class="pg-row"><span>${label}</span>${bar(v / top, cls)}<b>${v}</b></div>`;
+      const stats =
+        '<div class="pg-two">' +
+          '<div class="pg-box">' +
+            '<div class="md-sub">Chỉ số</div>' +
+            `<div class="pg-kv"><span>Máu tối đa</span><b>${max}</b></div>` +
+            statRow('Công', st.atk, 'tr-atk') + statRow('Thủ', st.def, 'tr-def') + statRow('Tốc', st.spd, 'tr-spd') +
+          '</div>' +
+          `<div class="pg-box"><div class="md-sub">Rèn luyện</div>${trainBars(m)}</div>` +
+        '</div>' +
+        (tr ? `<div class="pg-box pg-trait"><div class="md-sub">Đặc tính: ${esc(tr.name)}</div><div>${esc(tr.desc)}</div></div>` : '');
+
+      const cards = m.skills.map((id) => {
+        const s = G.SKILLS[id];
+        const kind = s.kind === 'damage' ? `Uy lực <b>${s.power}</b>` : s.kind === 'heal' ? 'Hồi máu' : 'Ru ngủ';
+        return '<div class="pg-skill">' +
+          `<div class="pg-skill-name">${G.ui.typeBadge(s.type)}${esc(s.name)}</div>` +
+          `<div class="pg-skill-meta">${kind} · Chính xác <b>${Math.round(s.accuracy * 100)}%</b></div>` +
+          (s.desc ? `<div class="pg-skill-desc">${esc(s.desc)}</div>` : '') +
+        '</div>';
+      });
+      while (cards.length < 4) cards.push('<div class="pg-skill pg-empty">Ô chiêu còn trống</div>');
+      const skills = `<div class="pg-skills">${cards.join('')}</div>`;
+
+      this._detailTab = await G.ui.tabs([
+        { title: 'Thông tin', html: info },
+        { title: 'Chỉ số', html: stats },
+        { title: 'Chiêu thức', html: skills },
+      ], {
+        start: this._detailTab || 0,
+        titleHTML: `${esc(G.Mon.name(m))} <small>Lv${m.level}</small>`,
+      });
     },
 
     async bag() {

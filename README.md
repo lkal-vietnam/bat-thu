@@ -33,6 +33,7 @@ Trên điện thoại có nút bấm ảo bên dưới màn hình.
 - 13 đặc tính theo dòng thú (Nhiệt Huyết, Lông Xù, Vỏ Nóng, Bào Tử, Hút Máu, Ẩn Bóng…), xem trong màn chi tiết
 - Thú biến dị (1/80): đổi màu, thêm hệ, phẩm bậc +1, tư chất +20, đặc tính ★, hạ được thì rơi Linh Quả
 - Sổ tay khám phá: chỉ hiện loài đã gặp; tái đấu trùm khi có thú cấp 30
+- Màn chi tiết thú 3 trang (Thông tin / Chỉ số / Chiêu thức), vuốt ngang để đổi trang trên điện thoại
 - Chọn thú khởi đầu, gặp thú ngẫu nhiên trong cỏ cao
 - Chiến đấu theo lượt: chiêu, túi đồ, đổi thú, chạy; chí mạng; trạng thái Ngủ
 - Bắt thú (bóng rung 3 lần), đội hình 6 con + kho

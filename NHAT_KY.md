@@ -25,6 +25,7 @@ Chi tiết đầy đủ trong `THIET_KE_GAME.md`. Tóm tắt:
 
 ## Nhật ký
 
+- 29/11 – Bạn + Claude – **Màn chi tiết thú chia 3 trang:** Thông tin / Chỉ số / Chiêu thức. Đổi trang bằng ◀ ▶, vuốt ngang trên điện thoại hoặc bấm tên trang; có nút ✕ để đóng; mở lại thì vào đúng trang lần trước. Chữ to hơn, mỗi chiêu hiện uy lực, độ chính xác và mô tả. File: `core/ui.js` (thêm `G.ui.tabs`), `scenes/menus.js`, `css/style.css`.
 - 29/11 – Claude – **Đặc quyền, đặc tính, biến dị (v0.4):**
   - Liên kết của thú khởi đầu (ẩn): 60 gồng mình trụ 1 máu (25%, 1 lần/trận); 120 thêm 25% EXP và +1 tư chất mỗi 3 cấp; 180 chí mạng x2, bị ru ngủ chỉ 1 lượt; 220 học Tuyệt Kỹ Liên Tâm theo hệ. Có câu gợi ý sau trận khi qua mốc.
   - 13 đặc tính theo dòng thú, có hiệu lực trong trận; hiện trong màn chi tiết và sổ tay (khi đã bắt).
