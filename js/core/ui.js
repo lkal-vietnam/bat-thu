@@ -88,7 +88,7 @@ window.G = window.G || {};
       this.dialogText.textContent = text;
     },
 
-    // Bảng chọn. options: [{ label, sub, icon, disabled, labelHTML, subHTML }]
+    // Bảng chọn. options: [{ label, sub, icon, iconStyle, disabled, labelHTML, subHTML }]
     // opts: { title, prompt, html, pos: corner|side|battle|battle-tall|center|title, grid, cancel, start, className }
     // Trả về chỉ số đã chọn, hoặc -1 nếu bấm quay lại.
     choose(options, opts = {}) {
@@ -105,7 +105,7 @@ window.G = window.G || {};
         html += `<div class="opts${opts.grid ? ' grid' : ''}">`;
         options.forEach((o, i) => {
           html += `<button class="opt" data-i="${i}"${o.disabled ? ' disabled' : ''}>` +
-            (o.icon ? `<img src="${o.icon}" alt="">` : '') +
+            (o.icon ? `<img src="${o.icon}" alt=""${o.iconStyle ? ` style="${o.iconStyle}"` : ''}>` : '') +
             `<span class="lbl">${o.labelHTML || esc(o.label)}</span>` +
             (o.sub || o.subHTML ? `<span class="sub">${o.subHTML || esc(o.sub)}</span>` : '') +
             '</button>';
@@ -180,7 +180,10 @@ window.G = window.G || {};
           p.removeEventListener('click', close);
           resolve();
         };
-        this.handler = (act) => { if (act === 'a' || act === 'b') { G.audio.sfx('back'); close(); } };
+        this.handler = (act) => {
+          if (act === 'a' || act === 'b') { G.audio.sfx('back'); close(); }
+          else if (act === 'up' || act === 'down') p.scrollBy({ top: (act === 'up' ? -1 : 1) * p.clientHeight * 0.4, behavior: 'smooth' });
+        };
         setTimeout(() => p.addEventListener('click', close), 0);
       });
     },

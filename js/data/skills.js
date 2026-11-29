@@ -36,4 +36,9 @@ G.SKILLS = {
   // Hệ Tối
   bong_can:   { name: 'Bóng Cắn',    type: 'toi', kind: 'damage', power: 45, accuracy: 1.0,  desc: 'Cắn từ trong bóng tối.' },
   vuot_dem:   { name: 'Vuốt Đêm',    type: 'toi', kind: 'damage', power: 70, accuracy: 0.95, desc: 'Cú vuốt nhanh như màn đêm.' },
+
+  // Tuyệt Kỹ của thú khởi đầu (chỉ học được qua Liên kết)
+  lien_tam_hoa:  { name: 'Liên Tâm Hỏa',  type: 'lua',  kind: 'damage', power: 100, accuracy: 0.95, desc: 'Ngọn lửa sinh ra từ sự gắn bó với chủ.' },
+  lien_tam_thuy: { name: 'Liên Tâm Thủy', type: 'nuoc', kind: 'damage', power: 100, accuracy: 0.95, desc: 'Con sóng sinh ra từ sự gắn bó với chủ.' },
+  lien_tam_moc:  { name: 'Liên Tâm Mộc',  type: 'co',   kind: 'damage', power: 100, accuracy: 0.95, desc: 'Sức sống sinh ra từ sự gắn bó với chủ.' },
 };

@@ -58,7 +58,82 @@ window.G = window.G || {};
     },
 
     name(mon) {
-      return mon.nickname || G.MONSTERS[mon.species].name;
+      const n = mon.nickname || G.MONSTERS[mon.species].name;
+      return mon.variant ? n + ' ✦' : n;
+    },
+
+    // ---------- Dòng, đặc tính, biến dị ----------
+    // Dạng đầu tiên của dòng tiến hóa
+    root(id) {
+      if (!this._parent) {
+        const par = {};
+        for (const [k, sp] of Object.entries(G.MONSTERS)) {
+          const e = sp.evolve;
+          if (!e) continue;
+          for (const key of ['default', 'atk', 'def', 'spd', 'bond', 'dark']) if (e[key]) par[e[key]] = par[e[key]] || k;
+        }
+        this._parent = par;
+      }
+      let cur = id;
+      for (let i = 0; i < 10 && this._parent[cur]; i++) cur = this._parent[cur];
+      return cur;
+    },
+
+    traitId(mon) {
+      return G.LINE_TRAITS[this.root(mon.species)] || null;
+    },
+
+    // Kiểm tra thú có đặc tính này không
+    has(mon, traitId) {
+      return this.traitId(mon) === traitId;
+    },
+
+    star(mon) {
+      return !!mon.variant;
+    },
+
+    traitText(mon) {
+      const id = this.traitId(mon);
+      if (!id) return null;
+      const T = G.TRAITS[id];
+      return { name: T.name + (mon.variant && T.star ? ' ★' : ''), desc: mon.variant && T.star ? T.star : T.desc };
+    },
+
+    variantInfo(mon) {
+      return mon.variant ? G.VARIANTS[this.root(mon.species)] || null : null;
+    },
+
+    variantHue(mon) {
+      const v = this.variantInfo(mon);
+      return v ? v.hue : null;
+    },
+
+    canBeVariant(speciesId) {
+      return !!G.VARIANTS[this.root(speciesId)];
+    },
+
+    makeVariant(mon) {
+      const before = this.maxHp(mon);
+      mon.variant = true;
+      mon.apt = Math.min(this.aptCap(mon), mon.apt + 20);
+      mon.hp += this.maxHp(mon) - before;
+      return mon;
+    },
+
+    // Hệ của cá thể: hệ của loài, cộng hệ thứ hai nếu là biến dị
+    types(mon) {
+      const t = G.MONSTERS[mon.species].types.slice();
+      const v = this.variantInfo(mon);
+      if (v && !t.includes(v.type)) t.push(v.type);
+      return t;
+    },
+
+    // Phẩm bậc của cá thể: biến dị được +1 bậc
+    tierKey(mon) {
+      const order = ['pham', 'linh', 'huyen', 'ban_than', 'than'];
+      const base = G.MONSTERS[mon.species].tier || 'pham';
+      if (!mon.variant) return base;
+      return order[Math.min(order.length - 1, order.indexOf(base) + 1)];
     },
 
     aptCoef(mon) {
@@ -67,7 +142,8 @@ window.G = window.G || {};
 
     // Thú khởi đầu: tư chất tối đa 100 (đặc quyền ẩn). Thú khác: theo phẩm bậc.
     aptCap(mon) {
-      return mon.starter ? 100 : this.tierOf(mon.species).aptCap;
+      if (mon.starter) return 100;
+      return Math.min(100, this.tierOf(mon.species).aptCap + (mon.variant ? 10 : 0));
     },
 
     stats(mon) {

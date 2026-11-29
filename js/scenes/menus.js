@@ -11,16 +11,23 @@ window.G = window.G || {};
   const say = (t) => G.ui.say(t);
   const badges = (types) => types.map((t) => G.ui.typeBadge(t)).join('');
 
-  function tierBadge(speciesId) {
-    const T = G.TIERS[G.MONSTERS[speciesId].tier] || G.TIERS.pham;
+  // Nhận mã loài, hoặc một cá thể (biến dị được +1 bậc)
+  function tierBadge(x) {
+    const key = typeof x === 'string' ? G.MONSTERS[x].tier : G.Mon.tierKey(x);
+    const T = G.TIERS[key] || G.TIERS.pham;
     return `<span class="type-badge" style="background:${T.color}">${esc(T.name)}</span>`;
+  }
+
+  function traitLine(name, desc) {
+    return `<div class="md-line md-trait">Đặc tính: <b>${esc(name)}</b> <small>${esc(desc)}</small></div>`;
   }
 
   function monOption(m, extra) {
     const max = G.Mon.maxHp(m);
     return Object.assign({
-      icon: G.sprites.icon(m.species),
-      labelHTML: `${esc(G.Mon.name(m))} <small>Lv${m.level}</small> ${badges(G.MONSTERS[m.species].types)}`,
+      icon: G.sprites.monIcon(m),
+      iconStyle: G.sprites.iconStyle(m),
+      labelHTML: `${esc(G.Mon.name(m))} <small>Lv${m.level}</small> ${badges(G.Mon.types(m))}`,
       subHTML: m.hp <= 0 ? 'đã gục' : `${G.ui.hpBar(m.hp, max)}${m.hp}/${max}`,
     }, extra || {});
   }
@@ -122,14 +129,18 @@ window.G = window.G || {};
         return `<div class="md-skill">${G.ui.typeBadge(s.type)} ${esc(s.name)} <small>${info}</small></div>`;
       }).join('');
       const rel = knownRelated(m.species);
+      const tr = G.Mon.traitText(m);
+      const ist = G.sprites.iconStyle(m);
       await G.ui.info(
-        `<div class="mon-detail"><img class="big" src="${G.sprites.icon(m.species)}" alt="">` +
+        `<div class="mon-detail"><img class="big" src="${G.sprites.monIcon(m)}" alt=""${ist ? ` style="${ist}"` : ''}>` +
         `<div><div class="md-name">${esc(G.Mon.name(m))} <small>Lv${m.level}</small></div>` +
-        `<div class="md-line">${tierBadge(m.species)}${badges(sp.types)}</div>` +
+        `<div class="md-line">${tierBadge(m)}${badges(G.Mon.types(m))}${m.variant ? ' <span class="variant-tag">✦ Biến dị</span>' : ''}</div>` +
         `<div class="md-line">Tư chất: <b>${G.aptRank(m.apt)}</b> · Sở trường: <b>${G.ROLE_NAMES[G.Mon.role(m.species)]}</b></div>` +
         `<div class="md-line">HP ${m.hp}/${st.hp} · còn ${next} EXP để lên cấp</div>` +
         `<table class="stats"><tr><td>Công</td><td>${st.atk}</td></tr><tr><td>Thủ</td><td>${st.def}</td></tr><tr><td>Tốc</td><td>${st.spd}</td></tr></table>` +
-        `</div><div class="md-train"><div class="md-sub">Rèn luyện</div>${trainBars(m)}</div></div>` +
+        `</div><div class="md-side"><div class="md-train"><div class="md-sub">Rèn luyện</div>${trainBars(m)}</div>` +
+        (tr ? `<div class="md-train md-trait-box"><div class="md-sub">Đặc tính: ${esc(tr.name)}</div><small>${esc(tr.desc)}</small></div>` : '') +
+        '</div></div>' +
         `<div class="md-skills">${skills}</div>` +
         `<p class="md-desc">${esc(sp.desc)}</p>` +
         (rel.length ? `<p class="md-desc"><small>Dạng cùng dòng đã gặp: ${esc(rel.join(', '))}</small></p>` : '')
@@ -198,7 +209,8 @@ window.G = window.G || {};
         if (!d.order.length) { await say('Sổ tay còn trống.'); return; }
         const opts = d.order.map((id, k) => {
           const no = '#' + String(k + 1).padStart(2, '0');
-          return { icon: G.sprites.icon(id), label: `${no} ${G.MONSTERS[id].name}`, sub: d.caught[id] ? 'đã có' : 'đã gặp' };
+          const v = d.variant && d.variant[id] ? ' ✦' : '';
+          return { icon: G.sprites.icon(id), label: `${no} ${G.MONSTERS[id].name}${v}`, sub: d.caught[id] ? 'đã có' : 'đã gặp' };
         });
         const caught = d.order.filter((id) => d.caught[id]).length;
         const i = await G.ui.choose(opts, {
@@ -210,10 +222,13 @@ window.G = window.G || {};
         this._dSel = i;
         const id = d.order[i], sp = G.MONSTERS[id];
         const rel = knownRelated(id);
+        const T = d.caught[id] && G.TRAITS[G.LINE_TRAITS[G.Mon.root(id)]];
         await G.ui.info(
           `<div class="mon-detail"><img class="big" src="${G.sprites.icon(id)}" alt="">` +
           `<div><div class="md-name">${esc(sp.name)}</div><div class="md-line">${tierBadge(id)}${badges(sp.types)}</div>` +
+          (T ? traitLine(T.name, T.desc) : '') +
           `<p class="md-desc">${esc(sp.desc)}</p>` +
+          (d.variant && d.variant[id] ? '<p class="md-desc"><small>✦ Bạn từng thấy dạng biến dị của loài này.</small></p>' : '') +
           (rel.length ? `<p class="md-desc"><small>Dạng cùng dòng đã gặp: ${esc(rel.join(', '))}</small></p>` : '') +
           (d.caught[id] ? '' : '<p class="md-desc"><small>Bắt hoặc nuôi được để biết thêm.</small></p>') +
           '</div></div>'

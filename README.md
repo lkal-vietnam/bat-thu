@@ -21,14 +21,17 @@ Nếu muốn mở bằng "máy chủ" cho chắc ăn (khuyên dùng khi đã có
 
 Trên điện thoại có nút bấm ảo bên dưới màn hình.
 
-## Đã có trong bản này (v0.3)
+## Đã có trong bản này (v0.4)
 
 - Bản đồ 3 vùng: Làng Khởi Đầu, Đồng Cỏ Gió, Rừng Sâu
-- 53 loài thú (15 có ảnh thật), 6 hệ, 19 chiêu thức, bảng khắc chế hệ
+- 53 loài thú (15 có ảnh thật), 6 hệ, 22 chiêu thức (có 3 Tuyệt Kỹ), bảng khắc chế hệ
 - 5 phẩm bậc (Phàm, Linh, Huyền, Bán Thần, Thần), tư chất riêng từng con, sở trường từng loài
 - Rèn luyện Công / Thủ / Tốc (tổng 255) theo cách đánh và thức ăn; Linh Quả tăng tư chất; hiện chỉ số tăng khi lên cấp
 - Thú khởi đầu: cấp 16 ra 1 trong 4 hướng hoặc Hắc Hóa bí mật, tiến hóa lần 2 ở cấp 36/40 theo tư chất
 - Thú hoang tiến hóa đường thẳng; bấm X để dừng tiến hóa
+- Đặc quyền ẩn theo mốc Liên kết của thú khởi đầu: gồng mình trụ 1 máu, thêm EXP và tư chất, chí mạng x2, Tuyệt Kỹ
+- 13 đặc tính theo dòng thú (Nhiệt Huyết, Lông Xù, Vỏ Nóng, Bào Tử, Hút Máu, Ẩn Bóng…), xem trong màn chi tiết
+- Thú biến dị (1/80): đổi màu, thêm hệ, phẩm bậc +1, tư chất +20, đặc tính ★, hạ được thì rơi Linh Quả
 - Sổ tay khám phá: chỉ hiện loài đã gặp; tái đấu trùm khi có thú cấp 30
 - Chọn thú khởi đầu, gặp thú ngẫu nhiên trong cỏ cao
 - Chiến đấu theo lượt: chiêu, túi đồ, đổi thú, chạy; chí mạng; trạng thái Ngủ
@@ -46,6 +49,7 @@ rung-thu/
 ├─ css/style.css           Giao diện
 ├─ js/data/                DỮ LIỆU – sửa nội dung game ở đây
 │  ├─ monsters.js          Loài thú
+│  ├─ traits.js            Đặc tính, biến dị, mốc Liên kết
 │  ├─ skills.js            Chiêu thức
 │  ├─ types.js             Hệ và khắc chế
 │  ├─ items.js             Vật phẩm, giá, đồ ban đầu
@@ -90,6 +94,8 @@ G.debug.apt(10)              // tăng tư chất con đầu đội
 G.debug.amKhi(15)            // đặt Âm Khí (thử nhánh Hắc Hóa)
 G.debug.bond(150)            // đặt Liên kết (thử hướng Ánh Sáng)
 G.debug.secret()             // xem thông tin ẩn: tư chất, rèn luyện, sẽ tiến hóa thành gì
+G.debug.variant('chuot_bong', 5) // đánh thử với thú biến dị
+G.debug.variantRate(1)       // đi cỏ luôn gặp biến dị; variantRate(null) để trả lại
 ```
 
 Ghi chú: trong Console có thể thấy dòng `Failed to load resource`. Đó là game đang dò tìm ảnh, nhạc chưa có, không phải lỗi.

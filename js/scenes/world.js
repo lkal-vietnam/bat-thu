@@ -114,6 +114,7 @@ window.G = window.G || {};
       G.input.releaseAll();
       const e = G.util.pickWeighted(enc.list);
       const mon = G.Mon.create(e.id, G.util.randInt(e.min, e.max));
+      if (G.Mon.canBeVariant(e.id) && Math.random() < (G.debugVariantRate ?? G.VARIANT_RATE)) G.Mon.makeVariant(mon);
       await this.battle({ kind: 'wild', enemies: [mon], zone: enc.zone });
       this.locked = false;
     },

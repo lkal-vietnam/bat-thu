@@ -15,7 +15,7 @@ window.G = window.G || {};
       party: [],
       box: [],
       bag: Object.assign({}, G.START_BAG),
-      dex: { seen: {}, caught: {}, order: [] },
+      dex: { seen: {}, caught: {}, order: [], variant: {} },
       flags: {},
     };
   };
@@ -44,7 +44,7 @@ window.G = window.G || {};
     // Sổ tay: đổi mã cũ, thêm thứ tự khám phá
     const dex = s.dex || {};
     const fix = (obj) => { const o = {}; for (const k of Object.keys(obj || {})) { const a = alias(k); if (a) o[a] = true; } return o; };
-    s.dex = { seen: fix(dex.seen), caught: fix(dex.caught), order: [] };
+    s.dex = { seen: fix(dex.seen), caught: fix(dex.caught), order: [], variant: fix(dex.variant) };
     for (const id of (dex.order || Object.keys(dex.seen || {})).map(alias)) {
       if (id && s.dex.seen[id] && !s.dex.order.includes(id)) s.dex.order.push(id);
     }
@@ -169,7 +169,7 @@ window.G = window.G || {};
       ctx.font = '12px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(30,40,30,0.7)';
-      ctx.fillText('Bản demo v0.3', 10, H - 12);
+      ctx.fillText('Bản demo v0.4', 10, H - 12);
     },
   };
 
@@ -196,7 +196,7 @@ window.G = window.G || {};
       const e = G.MONSTERS[m.species].evolve;
       return {
         loai: m.species, cap: m.level, tuChat: m.apt, soTruong: G.Mon.role(m.species), renLuyen: m.train,
-        amKhi: m.amKhi, lienKet: m.bond, khoiDau: !!m.starter,
+        amKhi: m.amKhi, lienKet: m.bond, khoiDau: !!m.starter, bienDi: !!m.variant, dacTinh: G.Mon.traitId(m),
         capTienHoa: e && e.level ? G.Mon.evoLevel(m, e) : null, seTienHoaThanh: G.Mon.evoTarget(m),
       };
     },
@@ -210,6 +210,12 @@ window.G = window.G || {};
     },
     tp(x, y) { Object.assign(G.World.p, { x, y, fx: x, fy: y, moving: false, t: 1 }); },
     wild(id, lv = 5) { return G.World.battle({ kind: 'wild', enemies: [G.Mon.create(id, lv)], zone: 'dong_co' }); },
+    // Đánh thử với thú biến dị: G.debug.variant('chuot_bong', 5)
+    variant(id, lv = 5, zone = 'dong_co') {
+      return G.World.battle({ kind: 'wild', enemies: [G.Mon.makeVariant(G.Mon.create(id, lv))], zone });
+    },
+    // Tăng tỉ lệ gặp biến dị khi đi bụi cỏ (1 = luôn gặp). G.debug.variantRate(null) để trả lại.
+    variantRate(r = 1) { G.debugVariantRate = r; },
   };
 
   // ---------------- Vòng lặp ----------------

@@ -142,13 +142,24 @@ html, body {
 .md-name { font-size: 1.35em; font-weight: 600; }
 .md-name small { font-weight: 400; color: #6b6658; }
 .md-line { margin: .5cqw 0; }
+.md-trait small { color: #6b6658; }
+.variant-tag {
+  display: inline-block;
+  padding: .1cqw .9cqw;
+  border-radius: 99px;
+  font-size: .8em;
+  color: #5a4200;
+  background: linear-gradient(90deg, #ffe58a, #ffd1f0, #c9f0ff);
+}
 table.stats { border-collapse: collapse; margin-top: .6cqw; }
 table.stats td { padding: .15cqw 1.5cqw .15cqw 0; }
 table.stats td:last-child { font-weight: 600; }
 .md-skills { margin-top: 1.2cqw; display: grid; grid-template-columns: 1fr 1fr; gap: .6cqw; }
 .md-skill { background: #efe9da; border-radius: 8px; padding: .6cqw 1cqw; }
 .md-desc { color: #4a463c; margin: 1.2cqw 0 0; }
-.md-train { margin-left: auto; min-width: 27cqw; background: #efe9da; border-radius: 10px; padding: 1cqw 1.4cqw; }
+.md-side { margin-left: auto; display: flex; flex-direction: column; gap: 1cqw; width: 30cqw; flex-shrink: 0; }
+.md-trait-box small { color: #4a463c; line-height: 1.35; display: block; }
+.md-train { min-width: 27cqw; background: #efe9da; border-radius: 10px; padding: 1cqw 1.4cqw; }
 .md-sub { font-weight: 600; margin-bottom: .6cqw; }
 .tr-row { display: grid; grid-template-columns: 5.5cqw 1fr 4cqw; align-items: center; gap: .8cqw; margin: .5cqw 0; }
 .tr-row b { text-align: right; }

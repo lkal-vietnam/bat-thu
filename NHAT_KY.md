@@ -5,7 +5,7 @@ Khi nhờ Claude hoặc Gemini, dán file này kèm theo để AI biết dự á
 
 ## Trạng thái hiện tại
 
-- Phiên bản: v0.3 (tiến hóa 2 lần cho thú khởi đầu, rèn luyện theo sở trường, Liên kết)
+- Phiên bản: v0.4 (đặc quyền Liên kết, đặc tính từng dòng, thú biến dị)
 - Chơi online: https://lkal-vietnam.github.io/bat-thu/ – repo `lkal-vietnam/bat-thu`
 - Công nghệ: HTML + JavaScript thuần, không thư viện ngoài, mở `index.html` là chạy
 - Màn hình logic 640 × 384, ô bản đồ 32 × 32
@@ -25,6 +25,12 @@ Chi tiết đầy đủ trong `THIET_KE_GAME.md`. Tóm tắt:
 
 ## Nhật ký
 
+- 29/11 – Claude – **Đặc quyền, đặc tính, biến dị (v0.4):**
+  - Liên kết của thú khởi đầu (ẩn): 60 gồng mình trụ 1 máu (25%, 1 lần/trận); 120 thêm 25% EXP và +1 tư chất mỗi 3 cấp; 180 chí mạng x2, bị ru ngủ chỉ 1 lượt; 220 học Tuyệt Kỹ Liên Tâm theo hệ. Có câu gợi ý sau trận khi qua mốc.
+  - 13 đặc tính theo dòng thú, có hiệu lực trong trận; hiện trong màn chi tiết và sổ tay (khi đã bắt).
+  - Thú biến dị 1/80 ở 10 dòng thú hoang: đổi màu bằng code (hoặc dùng ảnh `<mã>_bien_di.png` nếu có), lấp lánh trong trận, thêm hệ, phẩm bậc +1, tư chất +20, đặc tính ★, rơi chắc 1 Linh Quả. Sổ tay đánh dấu ✦.
+  - Màn chi tiết: đặc tính nằm cột phải; phím lên/xuống để cuộn.
+  - File: `js/data/traits.js` (mới), `skills.js`, `core/monster.js`, `core/sprites.js`, `core/ui.js`, `scenes/battle.js`, `scenes/world.js`, `scenes/menus.js`, `main.js`, `css/style.css`.
 - 28/11 – Bạn + Claude – **Đổi cấu trúc tiến hóa (v0.3):**
   - Thú khởi đầu: cấp 16 ra 1 trong 4 hướng (Công / Thủ / Tốc theo rèn luyện, Ánh Sáng theo Liên kết ≥ 150) hoặc Hắc Hóa bí mật (Âm Khí ≥ 15). Mỗi dạng tiến hóa thêm 1 lần ở cấp 36 (tư chất ≥ 60) hoặc 40.
   - Thú hoang: tiến hóa đường thẳng, giữ nguyên hệ, không Hắc Hóa. Bướm Ma và Nấm Độc Ma thành loài riêng ở Rừng Sâu.

@@ -31,7 +31,7 @@ Tổng số hình cần vẽ: **36 con thú** + 4 ảnh nền trận + 1 ảnh b
 ## Ngày 3 – Thứ Bảy 28/11: Cấu trúc tiến hóa mới, đặc quyền, đặc tính, biến dị
 
 - [x] **[Claude]** Đổi cấu trúc tiến hóa: thú khởi đầu 4 hướng + Hắc Hóa, tiến hóa lần 2 ở cấp 36/40; thú hoang đường thẳng; rèn luyện theo sở trường (tổng 255); Liên kết; tái đấu trùm.
-- [ ] **[Claude]** Đặc quyền theo mốc Liên kết, Tuyệt Kỹ, đặc tính từng dòng, thú biến dị (đổi màu bằng code).
+- [x] **[Claude]** Đặc quyền theo mốc Liên kết, Tuyệt Kỹ, đặc tính từng dòng, thú biến dị (đổi màu bằng code). *(v0.4, 29/11)*
 - [ ] **[Gemini]** Vẽ 18 hình thú hoang (*Prompt 2*, nhóm 2) và 20 hình mới (*nhóm 3*).
 - [ ] **[Bạn]** Gửi zip ảnh cho Claude tách nền và đẩy lên.
 
